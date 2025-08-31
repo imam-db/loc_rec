@@ -1,16 +1,89 @@
-from fastapi import FastAPI
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.api import api_router
 from app.core.config import settings
+from app.core.database import check_database_health
+from app.core.exceptions import LocationIntelligenceException
+from app.core.exception_handlers import (
+    location_intelligence_exception_handler,
+    http_exception_handler,
+    validation_exception_handler,
+    sqlalchemy_exception_handler,
+    general_exception_handler
+)
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Application lifespan events
+    """
+    # Startup
+    logger.info("Starting Location Intelligence API...")
+    
+    # Check database connection on startup
+    db_health = check_database_health()
+    if db_health["status"] != "healthy":
+        logger.error(f"Database health check failed: {db_health}")
+    else:
+        logger.info("Database connection verified")
+    
+    yield
+    
+    # Shutdown
+    logger.info("Shutting down Location Intelligence API...")
+
 
 app = FastAPI(
-    title="Location Intelligence API",
-    description="API for location-based business intelligence in Surabaya",
+    title=settings.PROJECT_NAME,
+    description="""
+    Location Intelligence API for business opportunity analysis in Surabaya, Indonesia.
+    
+    This API provides location scoring, heatmap visualization, and business recommendations
+    based on demographic data, competition analysis, and accessibility factors.
+    
+    ## Features
+    
+    * **Location Scoring**: Get 0-100 scores for specific coordinates and business categories
+    * **Heatmap Data**: Visualize business opportunities across the city
+    * **Multi-location Comparison**: Compare multiple locations side by side
+    * **Business Recommendations**: Get suggestions based on budget and market conditions
+    
+    ## Supported Business Categories
+    
+    * Coffee Shop (`coffee_shop`)
+    * Restaurant (`restaurant`) 
+    * Laundry (`laundry`)
+    * Barbershop (`barbershop`)
+    * Fried Chicken (`fried_chicken`)
+    """,
     version="1.0.0",
-    openapi_url=f"{settings.API_V1_STR}/openapi.json"
+    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    docs_url=f"{settings.API_V1_STR}/docs",
+    redoc_url=f"{settings.API_V1_STR}/redoc",
+    lifespan=lifespan
 )
+
+# Exception handlers
+app.add_exception_handler(LocationIntelligenceException, location_intelligence_exception_handler)
+app.add_exception_handler(HTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(SQLAlchemyError, sqlalchemy_exception_handler)
+app.add_exception_handler(Exception, general_exception_handler)
 
 # Set all CORS enabled origins
 if settings.BACKEND_CORS_ORIGINS:
@@ -28,14 +101,44 @@ app.add_middleware(
     allowed_hosts=settings.ALLOWED_HOSTS
 )
 
+# Include API router
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
 
 @app.get("/")
 async def root():
-    return {"message": "Location Intelligence API", "version": "1.0.0"}
+    """Root endpoint with API information"""
+    return {
+        "message": "Location Intelligence API",
+        "version": "1.0.0",
+        "docs_url": f"{settings.API_V1_STR}/docs",
+        "health_url": "/health"
+    }
 
 
 @app.get("/health")
 async def health_check():
-    return {"status": "healthy", "service": "location-intelligence-api"}
+    """
+    Comprehensive health check endpoint
+    
+    Returns overall system health including database connectivity
+    """
+    try:
+        db_health = check_database_health()
+        
+        overall_status = "healthy" if db_health["status"] == "healthy" else "degraded"
+        
+        return {
+            "status": overall_status,
+            "service": "location-intelligence-api",
+            "version": "1.0.0",
+            "database": db_health,
+            "supported_categories": settings.SUPPORTED_BUSINESS_CATEGORIES
+        }
+    except Exception as e:
+        logger.error(f"Health check failed: {str(e)}")
+        return {
+            "status": "unhealthy",
+            "service": "location-intelligence-api",
+            "error": str(e)
+        }

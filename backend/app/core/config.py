@@ -23,7 +23,7 @@ class Settings(BaseSettings):
         "https://localhost:3000",
     ]
     
-    ALLOWED_HOSTS: List[str] = ["localhost", "127.0.0.1"]
+    ALLOWED_HOSTS: List[str] = ["localhost", "127.0.0.1", "testserver"]
 
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod
@@ -62,6 +62,21 @@ class Settings(BaseSettings):
     
     # Rate limiting
     RATE_LIMIT_PER_MINUTE: int = 60
+    
+    # Business categories
+    SUPPORTED_BUSINESS_CATEGORIES: List[str] = [
+        "coffee_shop",
+        "restaurant", 
+        "laundry",
+        "barbershop",
+        "fried_chicken"
+    ]
+    
+    # API Configuration
+    API_TIMEOUT_SECONDS: int = 30
+    MAX_LOCATIONS_PER_COMPARISON: int = 3
+    MAX_BRANCHES_FOR_OPTIMIZATION: int = 20
+    MIN_BRANCH_DISTANCE_KM: float = 1.5
     
     class Config:
         case_sensitive = True

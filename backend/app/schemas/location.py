@@ -17,8 +17,8 @@ class LocationScore(BaseModel):
     recommendation: str = Field(..., description="Recommendation text in Indonesian")
     confidence: float = Field(..., ge=0, le=1, description="Confidence level of the analysis")
 
-    class Config:
-        schema_extra = {
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "score": 85,
                 "h3_id": "8a1fb46622dffff",
@@ -35,3 +35,4 @@ class LocationScore(BaseModel):
                 "confidence": 0.85
             }
         }
+    }

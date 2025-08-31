@@ -55,7 +55,12 @@
   - Write unit tests for scoring algorithm with various input scenarios
   - _Requirements: 1.3, 1.4, 5.3_
 
-- [ ] 5. Build FastAPI backend with core location scoring endpoints
+- [x] 5. Build FastAPI backend with core location scoring endpoints
+
+
+
+
+
   - Set up FastAPI application with proper project structure and configuration
   - Implement /api/v1/locations/score endpoint with input validation using Pydantic
   - Create SQLAlchemy models for geo_hex_features and hex_scores tables
