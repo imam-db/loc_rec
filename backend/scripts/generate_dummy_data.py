@@ -15,7 +15,7 @@ import sys
 import random
 import argparse
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Tuple
 
 # Add the app directory to Python path
@@ -356,7 +356,7 @@ def main():
                 competitor_count=demographics['competitor_count'],
                 accessibility_score=demographics['accessibility_score'],
                 risk_score=demographics['risk_score'],
-                updated_at=datetime.utcnow()
+                updated_at=datetime.now(timezone.utc)
             )
             
             db.add(hex_feature)
@@ -384,7 +384,7 @@ def main():
                     score=score,
                     factors=factors,
                     confidence=confidence,
-                    created_at=datetime.utcnow()
+                    created_at=datetime.now(timezone.utc)
                 )
                 
                 db.add(hex_score)

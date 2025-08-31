@@ -54,7 +54,37 @@ python scripts/generate_dummy_data.py --city surabaya --seed 42 --resolution 8
 - Business scores for 5 categories (coffee_shop, restaurant, laundry, barbershop, fried_chicken)
 - Correlated factors (higher income areas have more competition, etc.)
 
-### 3. Spatial Query Testing (`test_spatial_queries.py`)
+### 3. Data Validation (`validate_dummy_data.py`)
+
+Validates the quality and consistency of generated dummy data.
+
+```bash
+# Run full validation suite
+python scripts/validate_dummy_data.py
+
+# Run with verbose output
+python scripts/validate_dummy_data.py --verbose
+
+# Validate specific city
+python scripts/validate_dummy_data.py --city surabaya
+```
+
+**Validation checks:**
+- Data completeness and ranges
+- Spatial data integrity
+- Business score calculations
+- Statistical distributions
+- Data consistency between tables
+
+### 4. Data Cleanup (`clear_data.py`)
+
+Clears all dummy data from the database.
+
+```bash
+python scripts/clear_data.py
+```
+
+### 5. Spatial Query Testing (`test_spatial_queries.py`)
 
 Tests database functionality and performance.
 
@@ -83,7 +113,11 @@ python scripts/test_spatial_queries.py
    ```bash
    python scripts/generate_dummy_data.py
    ```
-5. **Test functionality**:
+5. **Validate data quality**:
+   ```bash
+   python scripts/validate_dummy_data.py
+   ```
+6. **Test functionality**:
    ```bash
    python scripts/test_spatial_queries.py
    ```
@@ -95,8 +129,14 @@ python scripts/test_spatial_queries.py
 dropdb location_intelligence  # or use pgAdmin
 python scripts/init_db.py
 
+# Clear existing data
+python scripts/clear_data.py
+
 # Regenerate data with different parameters
 python scripts/generate_dummy_data.py --seed 123
+
+# Validate new data
+python scripts/validate_dummy_data.py
 
 # Test after changes
 python scripts/test_spatial_queries.py
