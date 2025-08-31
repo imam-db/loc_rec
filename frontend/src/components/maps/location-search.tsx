@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react"
 import { Search, MapPin, Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
+// import { Button } from "@/components/ui/button" // Unused import
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 

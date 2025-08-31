@@ -4,7 +4,7 @@ import { useState } from "react"
 import { MapContainer } from "./map-container"
 import { CategorySelector } from "./category-selector"
 import { LocationPin } from "./location-pin"
-import { MapControls } from "./map-controls"
+// import { MapControls } from "./map-controls" // Unused import
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { BusinessCategory } from "@/lib/api"

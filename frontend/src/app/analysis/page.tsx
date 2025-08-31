@@ -3,20 +3,33 @@
 import { MainLayout } from "@/components/layout/main-layout"
 import { MapContainer } from "@/components/maps/map-container"
 import { CategorySelector } from "@/components/maps/category-selector"
+import { LocationAnalysis } from "@/components/features/location-analysis/location-analysis"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useLocationStore } from "@/stores/location-store"
+import { useLocationScore } from "@/hooks/use-location-score"
+import { BusinessCategory } from "@/types"
 import { MapPin, Target } from "lucide-react"
 
 export default function AnalysisPage() {
   const {
     currentLocation,
     selectedCategory,
-    isAnalyzing,
     setCurrentLocation,
-    setSelectedCategory,
-    setIsAnalyzing
+    setSelectedCategory
   } = useLocationStore()
+
+  const {
+    data: locationScore,
+    isLoading,
+    error,
+    refetch
+  } = useLocationScore(
+    currentLocation?.lat,
+    currentLocation?.lon,
+    selectedCategory as BusinessCategory,
+    { enabled: false } // Don't auto-fetch, wait for manual trigger
+  )
 
   const handleLocationSelect = (lat: number, lon: number, address?: string) => {
     setCurrentLocation({
@@ -28,10 +41,8 @@ export default function AnalysisPage() {
   }
 
   const handleAnalyze = () => {
-    if (!currentLocation) return
-    setIsAnalyzing(true)
-    // Analysis logic will be implemented in later tasks
-    setTimeout(() => setIsAnalyzing(false), 2000)
+    if (!currentLocation || !selectedCategory) return
+    refetch()
   }
 
   return (
@@ -97,25 +108,23 @@ export default function AnalysisPage() {
 
                 <Button
                   onClick={handleAnalyze}
-                  disabled={!currentLocation || isAnalyzing}
+                  disabled={!currentLocation || !selectedCategory || isLoading}
                   className="w-full"
                 >
-                  {isAnalyzing ? "Menganalisis..." : "Analisis Lokasi"}
+                  {isLoading ? "Menganalisis..." : "Analisis Lokasi"}
                 </Button>
               </CardContent>
             </Card>
 
-            {/* Results will be shown here in later tasks */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Hasil Analisis</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Pilih lokasi dan klik &quot;Analisis Lokasi&quot; untuk melihat hasil
-                </p>
-              </CardContent>
-            </Card>
+            {/* Location Analysis Results */}
+            <div className="space-y-4">
+              <LocationAnalysis
+                score={locationScore}
+                loading={isLoading}
+                error={error?.message}
+                onRetry={refetch}
+              />
+            </div>
           </div>
         </div>
       </div>

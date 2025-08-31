@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, endpoints, handleApiError, BusinessCategory, ApiError } from '@/lib/api'
-import { LocationScore } from '@/stores/location-store'
+import { LocationScore } from '@/types'
 import { AxiosError } from 'axios'
 
 // Query key factory
@@ -18,22 +18,24 @@ export const locationKeys = {
 
 // Get location score
 export function useLocationScore(
-  lat: number | null,
-  lon: number | null,
-  category: BusinessCategory,
-  enabled: boolean = true
+  lat: number | null | undefined,
+  lon: number | null | undefined,
+  category: BusinessCategory | null | undefined,
+  options: { enabled?: boolean } = {}
 ) {
+  const { enabled = true } = options
+  
   return useQuery({
-    queryKey: lat && lon ? locationKeys.score(lat, lon, category) : [],
+    queryKey: lat && lon && category ? locationKeys.score(lat, lon, category) : [],
     queryFn: async (): Promise<LocationScore> => {
-      if (!lat || !lon) throw new Error('Coordinates required')
+      if (!lat || !lon || !category) throw new Error('Coordinates and category required')
       
       const response = await api.get(endpoints.locations.score, {
         params: { lat, lon, category }
       })
       return response.data
     },
-    enabled: enabled && lat !== null && lon !== null,
+    enabled: enabled && lat !== null && lon !== null && category !== null,
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
 }
