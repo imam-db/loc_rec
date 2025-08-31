@@ -94,7 +94,12 @@
   - Implement background job system for periodic score recalculation
   - _Requirements: 2.1, 2.2, 2.3, 7.1_
 
-- [ ] 8. Build location comparison and multi-branch optimization features
+- [x] 8. Build location comparison and multi-branch optimization features
+
+
+
+
+
   - Implement /api/v1/locations/compare endpoint for side-by-side location analysis
   - Create multi-branch optimization algorithm with minimum distance constraints (1.5km)
   - Add /api/v1/locations/multi-branch endpoint for franchise distribution planning

@@ -7,11 +7,11 @@ economic, and competitive factors.
 """
 
 from typing import Dict, List, Optional, Tuple
-from dataclasses import dataclass
 from enum import Enum
 import math
 
 from app.models.geo import GeoHexFeature
+from app.schemas.location import ScoreFactor
 
 
 class BusinessCategory(str, Enum):
@@ -21,26 +21,6 @@ class BusinessCategory(str, Enum):
     LAUNDRY = "laundry"
     BARBERSHOP = "barbershop"
     FRIED_CHICKEN = "fried_chicken"
-
-
-@dataclass
-class ScoreFactor:
-    """Individual scoring factor with its contribution to the final score."""
-    name: str
-    value: str
-    score: float  # 0-100 scale
-    description: str
-    impact: str  # "positive", "negative", "neutral"
-
-
-@dataclass
-class LocationScore:
-    """Complete location scoring result."""
-    score: int  # Final score 0-100
-    h3_id: str
-    factors: List[ScoreFactor]
-    recommendation: str
-    confidence: float  # 0-1 scale
 
 
 class ScoringEngine:
@@ -102,7 +82,7 @@ class ScoringEngine:
         cls, 
         features: GeoHexFeature, 
         category: BusinessCategory
-    ) -> LocationScore:
+    ) -> float:
         """
         Calculate the overall business prospect score for a location and category.
         
@@ -111,7 +91,7 @@ class ScoringEngine:
             category: Business category to score for
             
         Returns:
-            LocationScore with final score, factors, and recommendation
+            Float score from 0-100
         """
         # Get category-specific weights
         weights = cls.CATEGORY_WEIGHTS[category]
@@ -134,22 +114,10 @@ class ScoringEngine:
             factor_weight = weights.get(weight_key, 0)
             weighted_score += factor.score * factor_weight
         
-        # Normalize to 0-100 scale and round to integer
-        final_score = max(0, min(100, int(round(weighted_score))))
+        # Normalize to 0-100 scale
+        final_score = max(0, min(100, weighted_score))
         
-        # Calculate confidence based on data quality and factor consistency
-        confidence = cls.calculate_confidence(factors, features)
-        
-        # Generate recommendation text
-        recommendation = cls.generate_recommendation(final_score, factors, category)
-        
-        return LocationScore(
-            score=final_score,
-            h3_id=features.h3_id,
-            factors=factors,
-            recommendation=recommendation,
-            confidence=confidence
-        )
+        return final_score
     
     @classmethod
     def calculate_factors(
@@ -251,15 +219,15 @@ class ScoringEngine:
     @classmethod
     def calculate_confidence(
         cls, 
-        factors: List[ScoreFactor], 
-        features: GeoHexFeature
+        features: GeoHexFeature, 
+        category: BusinessCategory
     ) -> float:
         """
         Calculate confidence level based on data quality and factor consistency.
         
         Args:
-            factors: List of calculated scoring factors
             features: Original feature data
+            category: Business category
             
         Returns:
             Confidence level between 0 and 1
@@ -274,6 +242,9 @@ class ScoringEngine:
             confidence -= 0.2
         if features.accessibility_score <= 0:
             confidence -= 0.1
+        
+        # Calculate factors to check consistency
+        factors = cls.calculate_factors(features, category)
         
         # Check for factor consistency (if most factors agree on direction)
         positive_factors = sum(1 for f in factors if f.impact == "positive")

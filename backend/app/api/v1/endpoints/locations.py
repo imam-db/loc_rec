@@ -9,7 +9,9 @@ import h3
 from app.api import deps
 from app.schemas.location import (
     LocationScore, ScoreFactor, HeatmapResponse, 
-    HexScoreData, TopArea, HeatmapMetadata
+    HexScoreData, TopArea, HeatmapMetadata,
+    ComparisonResponse, MultiBranchRequest, MultiBranchResponse,
+    BusinessRecommendationRequest, BusinessRecommendationResponse
 )
 from app.services.scoring import ScoringEngine
 from app.services.auth import AuthService
@@ -21,7 +23,8 @@ from app.core.config import settings
 from app.core.exceptions import (
     InvalidLocationError, 
     DataUnavailableError, 
-    ScoringEngineError
+    ScoringEngineError,
+    ValidationError
 )
 
 # Configure logging
@@ -384,6 +387,277 @@ async def get_heatmap_data(
         raise HTTPException(
             status_code=500,
             detail="An unexpected error occurred while generating heatmap data"
+        )
+
+
+@router.get("/compare", response_model=ComparisonResponse)
+async def compare_locations(
+    locations: str = Query(..., description="JSON array of locations to compare (max 3)"),
+    category: str = Depends(deps.validate_business_category),
+    db: Session = Depends(deps.get_db),
+    current_user: Optional[deps.User] = Depends(deps.get_current_user_optional)
+) -> ComparisonResponse:
+    """
+    Compare multiple locations for a specific business category.
+    
+    This endpoint analyzes 2-3 locations side-by-side, providing:
+    - Individual scores and factors for each location
+    - Pros and cons for each location
+    - Recommendation for the best location
+    - Overall comparison summary
+    
+    Locations should be provided as JSON array string:
+    [{"lat": -7.282, "lon": 112.797, "name": "Location A"}, ...]
+    """
+    try:
+        import json
+        from app.services.optimization import OptimizationService
+        from app.schemas.location import LocationInput
+        
+        # Check quota for authenticated users
+        if current_user:
+            current_user.reset_quota_if_needed()
+            
+            if not current_user.has_quota:
+                raise HTTPException(
+                    status_code=429,
+                    detail={
+                        "error": "API quota exceeded",
+                        "current_usage": current_user.api_quota_used,
+                        "quota_limit": current_user.quota_limit,
+                        "reset_date": current_user.api_quota_reset.isoformat(),
+                        "subscription_tier": current_user.subscription_tier.value
+                    }
+                )
+            
+            current_user.increment_quota_usage()
+            db.commit()
+        
+        # Parse locations JSON
+        try:
+            locations_data = json.loads(locations)
+            location_inputs = [LocationInput(**loc) for loc in locations_data]
+        except (json.JSONDecodeError, ValueError) as e:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid locations format: {str(e)}"
+            )
+        
+        logger.info(f"Comparing {len(location_inputs)} locations for category {category}")
+        
+        # Perform comparison
+        result = OptimizationService.compare_locations(
+            locations=location_inputs,
+            category=category,
+            db=db
+        )
+        
+        # Log successful API usage
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/compare",
+            category=category,
+            success=True
+        )
+        
+        return result
+        
+    except (InvalidLocationError, ValidationError) as e:
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/compare",
+            category=category,
+            success=False,
+            error_code="VALIDATION_ERROR"
+        )
+        raise HTTPException(status_code=400, detail=str(e))
+    except DataUnavailableError as e:
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/compare",
+            category=category,
+            success=False,
+            error_code="DATA_UNAVAILABLE"
+        )
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        logger.error(f"Unexpected error in location comparison: {str(e)}")
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/compare",
+            category=category,
+            success=False,
+            error_code="INTERNAL_ERROR"
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="An unexpected error occurred while comparing locations"
+        )
+
+
+@router.post("/multi-branch", response_model=MultiBranchResponse)
+async def optimize_multi_branch(
+    request: MultiBranchRequest,
+    db: Session = Depends(deps.get_db),
+    current_user: Optional[deps.User] = Depends(deps.get_current_user_optional)
+) -> MultiBranchResponse:
+    """
+    Optimize placement of multiple branches with distance constraints.
+    
+    This endpoint provides multi-branch optimization for franchise planning:
+    - Finds optimal locations for multiple branches
+    - Ensures minimum distance between branches (default 1.5km)
+    - Considers score thresholds and city boundaries
+    - Returns ranked branch locations with reasoning
+    
+    Useful for franchise owners planning multiple outlets without cannibalization.
+    """
+    try:
+        from app.services.optimization import OptimizationService
+        
+        # Check quota for authenticated users (multi-branch uses more quota)
+        if current_user:
+            current_user.reset_quota_if_needed()
+            
+            # Multi-branch analysis uses 2x quota due to complexity
+            quota_needed = 2
+            if current_user.api_quota_used + quota_needed > current_user.quota_limit:
+                raise HTTPException(
+                    status_code=429,
+                    detail={
+                        "error": "API quota exceeded",
+                        "current_usage": current_user.api_quota_used,
+                        "quota_limit": current_user.quota_limit,
+                        "quota_needed": quota_needed,
+                        "reset_date": current_user.api_quota_reset.isoformat(),
+                        "subscription_tier": current_user.subscription_tier.value
+                    }
+                )
+            
+            # Increment quota usage
+            for _ in range(quota_needed):
+                current_user.increment_quota_usage()
+            db.commit()
+        
+        logger.info(f"Multi-branch optimization: {request.branch_count} branches for {request.category} in {request.city}")
+        
+        # Perform optimization
+        result = OptimizationService.optimize_multi_branch(
+            request=request,
+            db=db
+        )
+        
+        # Log successful API usage
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/multi-branch",
+            category=request.category,
+            success=True
+        )
+        
+        return result
+        
+    except DataUnavailableError as e:
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/multi-branch",
+            category=request.category,
+            success=False,
+            error_code="DATA_UNAVAILABLE"
+        )
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        logger.error(f"Unexpected error in multi-branch optimization: {str(e)}")
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/multi-branch",
+            category=request.category if hasattr(request, 'category') else "unknown",
+            success=False,
+            error_code="INTERNAL_ERROR"
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="An unexpected error occurred while optimizing branch locations"
+        )
+
+
+@router.post("/suggest", response_model=BusinessRecommendationResponse)
+async def suggest_business_categories(
+    request: BusinessRecommendationRequest,
+    db: Session = Depends(deps.get_db),
+    current_user: Optional[deps.User] = Depends(deps.get_current_user_optional)
+) -> BusinessRecommendationResponse:
+    """
+    Get business category recommendations based on budget and location.
+    
+    This endpoint provides personalized business recommendations:
+    - Analyzes budget to determine suitable business categories
+    - Considers location-specific factors if coordinates provided
+    - Estimates startup costs, revenue potential, and ROI
+    - Provides success factors and risk analysis
+    - Offers general business advice for the budget range
+    
+    Useful for entrepreneurs unsure about what business to start.
+    """
+    try:
+        from app.services.optimization import OptimizationService
+        
+        # Check quota for authenticated users
+        if current_user:
+            current_user.reset_quota_if_needed()
+            
+            if not current_user.has_quota:
+                raise HTTPException(
+                    status_code=429,
+                    detail={
+                        "error": "API quota exceeded",
+                        "current_usage": current_user.api_quota_used,
+                        "quota_limit": current_user.quota_limit,
+                        "reset_date": current_user.api_quota_reset.isoformat(),
+                        "subscription_tier": current_user.subscription_tier.value
+                    }
+                )
+            
+            current_user.increment_quota_usage()
+            db.commit()
+        
+        logger.info(f"Business recommendation request: budget={request.budget:,} IDR in {request.city}")
+        
+        # Generate recommendations
+        result = OptimizationService.recommend_business_categories(
+            request=request,
+            db=db
+        )
+        
+        # Log successful API usage
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/suggest",
+            success=True
+        )
+        
+        return result
+        
+    except Exception as e:
+        logger.error(f"Unexpected error in business recommendations: {str(e)}")
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/suggest",
+            success=False,
+            error_code="INTERNAL_ERROR"
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="An unexpected error occurred while generating business recommendations"
         )
 
 
