@@ -2,11 +2,11 @@
 
 import { MainLayout } from "@/components/layout/main-layout"
 import { MapContainer } from "@/components/maps/map-container"
+import { CategorySelector } from "@/components/maps/category-selector"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { useLocationStore } from "@/stores/location-store"
-import { BUSINESS_CATEGORIES } from "@/lib/api"
+import { MapPin, Target } from "lucide-react"
 
 export default function AnalysisPage() {
   const {
@@ -18,12 +18,12 @@ export default function AnalysisPage() {
     setIsAnalyzing
   } = useLocationStore()
 
-  const handleLocationSelect = (lat: number, lon: number) => {
+  const handleLocationSelect = (lat: number, lon: number, address?: string) => {
     setCurrentLocation({
       id: `${lat}-${lon}`,
       lat,
       lon,
-      address: `${lat.toFixed(6)}, ${lon.toFixed(6)}`
+      address: address || `${lat.toFixed(6)}, ${lon.toFixed(6)}`
     })
   }
 
@@ -66,30 +66,30 @@ export default function AnalysisPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Kategori Bisnis</label>
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih kategori bisnis" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {BUSINESS_CATEGORIES.map((category) => (
-                        <SelectItem key={category.value} value={category.value}>
-                          {category.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <label className="text-sm font-medium flex items-center space-x-2">
+                    <Target className="h-4 w-4" />
+                    <span>Kategori Bisnis</span>
+                  </label>
+                  <CategorySelector
+                    value={selectedCategory as any}
+                    onValueChange={setSelectedCategory as any}
+                  />
                 </div>
 
                 {currentLocation && (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Lokasi Terpilih</label>
-                    <div className="p-3 bg-muted rounded-md">
-                      <p className="text-sm">
-                        Lat: {currentLocation.lat.toFixed(6)}
-                      </p>
-                      <p className="text-sm">
-                        Lon: {currentLocation.lon.toFixed(6)}
+                    <label className="text-sm font-medium flex items-center space-x-2">
+                      <MapPin className="h-4 w-4" />
+                      <span>Lokasi Terpilih</span>
+                    </label>
+                    <div className="p-3 bg-muted rounded-md space-y-1">
+                      {currentLocation.address && (
+                        <p className="text-sm font-medium">
+                          {currentLocation.address.split(',')[0]}
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {currentLocation.lat.toFixed(6)}, {currentLocation.lon.toFixed(6)}
                       </p>
                     </div>
                   </div>

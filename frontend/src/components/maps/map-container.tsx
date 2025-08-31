@@ -3,13 +3,18 @@
 import { useRef, useEffect, useState } from "react"
 import maplibregl from "maplibre-gl"
 import { cn } from "@/lib/utils"
+import { LocationSearch } from "./location-search"
+import { MapPin, Navigation, ZoomIn, ZoomOut } from "lucide-react"
+import { Button } from "@/components/ui/button"
 
 interface MapContainerProps {
-  onLocationSelect?: (lat: number, lon: number) => void
-  selectedLocations?: Array<{ lat: number; lon: number; id: string }>
+  onLocationSelect?: (lat: number, lon: number, address?: string) => void
+  selectedLocations?: Array<{ lat: number; lon: number; id: string; address?: string }>
   heatmapData?: unknown[]
   mode?: 'single' | 'heatmap' | 'compare' | 'multi-branch'
   className?: string
+  showSearch?: boolean
+  showControls?: boolean
 }
 
 export function MapContainer({
@@ -17,11 +22,15 @@ export function MapContainer({
   selectedLocations = [],
   heatmapData = [],
   mode = 'single',
-  className
+  className,
+  showSearch = true,
+  showControls = true
 }: MapContainerProps) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [currentMarkers, setCurrentMarkers] = useState<maplibregl.Marker[]>([])
+  const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(null)
 
   useEffect(() => {
     // Surabaya coordinates
@@ -63,16 +72,29 @@ export function MapContainer({
     // Add navigation controls
     map.current.addControl(new maplibregl.NavigationControl(), 'top-right')
 
-    // Add geolocate control
-    map.current.addControl(
-      new maplibregl.GeolocateControl({
-        positionOptions: {
-          enableHighAccuracy: true
-        },
-        trackUserLocation: true
-      }),
-      'top-right'
-    )
+    // Add geolocate control with better mobile support
+    const geolocateControl = new maplibregl.GeolocateControl({
+      positionOptions: {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000
+      },
+      trackUserLocation: true,
+      showAccuracyCircle: true
+    })
+    
+    map.current.addControl(geolocateControl, 'top-right')
+    
+    // Listen for geolocation events
+    geolocateControl.on('geolocate', (e) => {
+      const { latitude, longitude } = e.coords
+      setUserLocation({ lat: latitude, lon: longitude })
+      
+      // Auto-select user location if in single mode and no location selected
+      if (mode === 'single' && !selectedLocations.length && onLocationSelect) {
+        onLocationSelect(latitude, longitude, "Lokasi Anda")
+      }
+    })
 
     // Handle map load
     map.current.on('load', () => {
@@ -83,8 +105,22 @@ export function MapContainer({
     if (onLocationSelect) {
       map.current.on('click', (e) => {
         const { lng, lat } = e.lngLat
-        onLocationSelect(lat, lng)
+        onLocationSelect(lat, lng, `${lat.toFixed(6)}, ${lng.toFixed(6)}`)
       })
+    }
+
+    // Get user location if available
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords
+          setUserLocation({ lat: latitude, lon: longitude })
+        },
+        (error) => {
+          console.log('Geolocation error:', error)
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      )
     }
 
     return () => {
@@ -100,35 +136,44 @@ export function MapContainer({
     if (!map.current) return
 
     // Remove existing markers
-    const existingMarkers = document.querySelectorAll('.maplibregl-marker')
-    existingMarkers.forEach(marker => marker.remove())
+    currentMarkers.forEach(marker => marker.remove())
+    setCurrentMarkers([])
 
     // Add new markers
+    const newMarkers: maplibregl.Marker[] = []
+    
     selectedLocations.forEach((location, index) => {
       const el = document.createElement('div')
-      el.className = 'w-6 h-6 bg-primary rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold'
+      el.className = 'w-8 h-8 bg-primary rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold cursor-pointer hover:scale-110 transition-transform'
       el.textContent = (index + 1).toString()
 
-      new maplibregl.Marker(el)
-        .setLngLat([location.lon, location.lat])
-        .addTo(map.current!)
-
       // Add popup with location info
-      const popup = new maplibregl.Popup({ offset: 25 })
-        .setHTML(`
-          <div class="p-2">
-            <p class="font-semibold">Lokasi ${index + 1}</p>
-            <p class="text-sm text-gray-600">
-              ${location.lat.toFixed(6)}, ${location.lon.toFixed(6)}
-            </p>
+      const popup = new maplibregl.Popup({ 
+        offset: 25,
+        closeButton: true,
+        closeOnClick: false
+      }).setHTML(`
+        <div class="p-3 min-w-[200px]">
+          <div class="flex items-center space-x-2 mb-2">
+            <div class="w-3 h-3 bg-primary rounded-full"></div>
+            <p class="font-semibold text-sm">Lokasi ${index + 1}</p>
           </div>
-        `)
+          <div class="space-y-1 text-xs text-gray-600">
+            <p><strong>Koordinat:</strong> ${location.lat.toFixed(6)}, ${location.lon.toFixed(6)}</p>
+            ${location.address ? `<p><strong>Alamat:</strong> ${location.address}</p>` : ''}
+          </div>
+        </div>
+      `)
 
-      new maplibregl.Marker(el)
+      const marker = new maplibregl.Marker(el)
         .setLngLat([location.lon, location.lat])
         .setPopup(popup)
         .addTo(map.current!)
+
+      newMarkers.push(marker)
     })
+
+    setCurrentMarkers(newMarkers)
   }, [selectedLocations])
 
   // Handle heatmap data
@@ -139,16 +184,114 @@ export function MapContainer({
     // This will be implemented in later tasks
   }, [heatmapData])
 
+  // Handle search location selection
+  const handleSearchLocationSelect = (lat: number, lon: number, address: string) => {
+    if (!map.current) return
+
+    // Fly to the selected location
+    map.current.flyTo({
+      center: [lon, lat],
+      zoom: 16,
+      duration: 1500
+    })
+
+    // Call the parent's location select handler
+    if (onLocationSelect) {
+      onLocationSelect(lat, lon, address)
+    }
+  }
+
+  // Map control functions
+  const zoomIn = () => {
+    if (map.current) {
+      map.current.zoomIn()
+    }
+  }
+
+  const zoomOut = () => {
+    if (map.current) {
+      map.current.zoomOut()
+    }
+  }
+
+  const goToUserLocation = () => {
+    if (!map.current || !userLocation) return
+
+    map.current.flyTo({
+      center: [userLocation.lon, userLocation.lat],
+      zoom: 16,
+      duration: 1500
+    })
+
+    if (onLocationSelect) {
+      onLocationSelect(userLocation.lat, userLocation.lon, "Lokasi Anda")
+    }
+  }
+
   return (
     <div className={cn("relative w-full h-full min-h-[400px]", className)}>
+      {/* Search Bar */}
+      {showSearch && (
+        <div className="absolute top-4 left-4 right-4 z-10">
+          <LocationSearch
+            onLocationSelect={handleSearchLocationSelect}
+            placeholder="Cari alamat di Surabaya..."
+            className="max-w-md"
+          />
+        </div>
+      )}
+
+      {/* Map Container */}
       <div
         ref={mapContainer}
-        className="w-full h-full rounded-lg overflow-hidden"
+        className="w-full h-full rounded-lg overflow-hidden touch-manipulation"
         data-testid="map-container"
+        style={{
+          touchAction: 'pan-x pan-y',
+          WebkitTouchCallout: 'none',
+          WebkitUserSelect: 'none',
+          userSelect: 'none'
+        }}
       />
+
+      {/* Custom Map Controls */}
+      {showControls && (
+        <div className="absolute top-4 right-4 z-10 flex flex-col space-y-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={zoomIn}
+            className="w-10 h-10 p-0 shadow-lg"
+            title="Perbesar"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={zoomOut}
+            className="w-10 h-10 p-0 shadow-lg"
+            title="Perkecil"
+          >
+            <ZoomOut className="h-4 w-4" />
+          </Button>
+          {userLocation && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={goToUserLocation}
+              className="w-10 h-10 p-0 shadow-lg"
+              title="Lokasi Saya"
+            >
+              <Navigation className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      )}
       
+      {/* Loading Indicator */}
       {isLoading && (
-        <div className="absolute inset-0 bg-background/80 flex items-center justify-center rounded-lg">
+        <div className="absolute inset-0 bg-background/80 flex items-center justify-center rounded-lg z-20">
           <div className="flex items-center space-x-2">
             <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
             <span className="text-sm text-muted-foreground">Memuat peta...</span>
@@ -156,13 +299,41 @@ export function MapContainer({
         </div>
       )}
 
-      {mode === 'single' && (
-        <div className="absolute bottom-4 left-4 bg-background/90 backdrop-blur-sm rounded-lg p-3 shadow-lg">
-          <p className="text-xs text-muted-foreground">
-            Klik pada peta untuk memilih lokasi
-          </p>
-        </div>
-      )}
+      {/* Mode Instructions */}
+      <div className="absolute bottom-4 left-4 bg-background/90 backdrop-blur-sm rounded-lg p-3 shadow-lg max-w-xs">
+        {mode === 'single' && (
+          <div className="flex items-center space-x-2">
+            <MapPin className="h-4 w-4 text-primary" />
+            <p className="text-xs text-muted-foreground">
+              Klik pada peta atau cari alamat untuk memilih lokasi
+            </p>
+          </div>
+        )}
+        {mode === 'compare' && (
+          <div className="flex items-center space-x-2">
+            <MapPin className="h-4 w-4 text-primary" />
+            <p className="text-xs text-muted-foreground">
+              Pilih hingga 3 lokasi untuk dibandingkan
+            </p>
+          </div>
+        )}
+        {mode === 'multi-branch' && (
+          <div className="flex items-center space-x-2">
+            <MapPin className="h-4 w-4 text-primary" />
+            <p className="text-xs text-muted-foreground">
+              Sistem akan menentukan lokasi optimal untuk cabang
+            </p>
+          </div>
+        )}
+        {mode === 'heatmap' && (
+          <div className="flex items-center space-x-2">
+            <MapPin className="h-4 w-4 text-primary" />
+            <p className="text-xs text-muted-foreground">
+              Lihat area dengan prospek terbaik berdasarkan kategori
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
