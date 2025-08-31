@@ -61,14 +61,57 @@ cp .env.example .env
 
 # Start PostgreSQL and Redis (using Docker)
 docker run -d --name postgres -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgis/postgis:15-3.3
-docker run -d --name redis -p 6379:6379 redis:7-alpine
+
+# Start Redis with our helper script
+# Windows:
+scripts\start_redis.bat
+# Linux/macOS:
+chmod +x scripts/start_redis.sh && ./scripts/start_redis.sh
 
 # Run database migrations
 alembic upgrade head
 
+# Generate dummy data (optional)
+python scripts/generate_dummy_data.py
+
 # Start the development server
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+
+#### Redis Setup
+
+Redis is used for caching heatmap data to improve API performance. You can start Redis using:
+
+**Option 1: Using our helper scripts**
+```bash
+# Windows
+scripts\start_redis.bat
+
+# Linux/macOS  
+chmod +x scripts/start_redis.sh && ./scripts/start_redis.sh
+```
+
+**Option 2: Manual Docker command**
+```bash
+docker run -d \
+  --name location_intelligence_redis \
+  -p 6379:6379 \
+  -v redis_data:/data \
+  redis:7-alpine
+```
+
+**Option 3: Full stack with Docker Compose**
+```bash
+docker-compose -f docker-compose.dev.yml up redis -d
+```
+
+**Testing Redis functionality:**
+```bash
+cd backend
+python scripts/test_heatmap_with_redis.py
+```
+
+For detailed Redis setup instructions, see [backend/docs/REDIS_SETUP.md](backend/docs/REDIS_SETUP.md).
 
 #### Frontend Setup
 ```bash

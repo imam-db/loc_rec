@@ -42,10 +42,26 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("Database connection verified")
     
+    # Start background jobs
+    try:
+        from app.services.background_jobs import start_background_jobs
+        start_background_jobs()
+        logger.info("Background jobs started successfully")
+    except Exception as e:
+        logger.error(f"Failed to start background jobs: {str(e)}")
+    
     yield
     
     # Shutdown
     logger.info("Shutting down Location Intelligence API...")
+    
+    # Stop background jobs
+    try:
+        from app.services.background_jobs import stop_background_jobs
+        stop_background_jobs()
+        logger.info("Background jobs stopped")
+    except Exception as e:
+        logger.error(f"Error stopping background jobs: {str(e)}")
 
 
 app = FastAPI(
