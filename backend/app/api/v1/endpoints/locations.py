@@ -8,7 +8,9 @@ import h3
 from app.api import deps
 from app.schemas.location import LocationScore, ScoreFactor
 from app.services.scoring import ScoringEngine
+from app.services.auth import AuthService
 from app.models.geo import GeoHexFeature, HexScore
+from app.models.user import User
 from app.core.config import settings
 from app.core.exceptions import (
     InvalidLocationError, 
@@ -26,7 +28,8 @@ router = APIRouter()
 async def get_location_score(
     coordinates: tuple[float, float] = Depends(deps.validate_coordinates),
     category: str = Depends(deps.validate_business_category),
-    db: Session = Depends(deps.get_db)
+    db: Session = Depends(deps.get_db),
+    current_user: Optional[deps.User] = Depends(deps.get_current_user_optional)
 ) -> LocationScore:
     """
     Get location score for a specific business category at given coordinates
@@ -41,10 +44,43 @@ async def get_location_score(
     """
     lat, lon = coordinates
     
+    # Check quota for authenticated users
+    if current_user:
+        # Reset quota if needed
+        current_user.reset_quota_if_needed()
+        
+        # Check if user has quota remaining
+        if not current_user.has_quota:
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "error": "API quota exceeded",
+                    "current_usage": current_user.api_quota_used,
+                    "quota_limit": current_user.quota_limit,
+                    "reset_date": current_user.api_quota_reset.isoformat(),
+                    "subscription_tier": current_user.subscription_tier.value
+                }
+            )
+        
+        # Increment quota usage
+        current_user.increment_quota_usage()
+        db.commit()
+    
     try:
         # Convert coordinates to H3 hex ID (resolution 8)
         h3_id = h3.geo_to_h3(lat, lon, 8)
         logger.info(f"Analyzing location: lat={lat}, lon={lon}, h3_id={h3_id}, category={category}")
+        
+        # Log API usage
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/score",
+            lat=str(lat)[:10],  # Truncate for privacy
+            lon=str(lon)[:10],
+            category=category,
+            success=True
+        )
         
         # Check if we have precomputed scores for this hex and category
         cached_score = db.query(HexScore).filter(
@@ -116,14 +152,58 @@ async def get_location_score(
             logger.error(f"Scoring engine error for {h3_id}, category {category}: {str(e)}")
             raise ScoringEngineError(h3_id, category, str(e))
             
-    except InvalidLocationError:
+    except InvalidLocationError as e:
+        # Log failed API usage
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/score",
+            lat=str(lat)[:10],
+            lon=str(lon)[:10],
+            category=category,
+            success=False,
+            error_code="INVALID_LOCATION"
+        )
         raise
-    except DataUnavailableError:
+    except DataUnavailableError as e:
+        # Log failed API usage
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/score",
+            lat=str(lat)[:10],
+            lon=str(lon)[:10],
+            category=category,
+            success=False,
+            error_code="DATA_UNAVAILABLE"
+        )
         raise
-    except ScoringEngineError:
+    except ScoringEngineError as e:
+        # Log failed API usage
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/score",
+            lat=str(lat)[:10],
+            lon=str(lon)[:10],
+            category=category,
+            success=False,
+            error_code="SCORING_ENGINE_ERROR"
+        )
         raise
     except Exception as e:
         logger.error(f"Unexpected error in location scoring: {str(e)}")
+        # Log failed API usage
+        AuthService.log_api_usage(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/score",
+            lat=str(lat)[:10],
+            lon=str(lon)[:10],
+            category=category,
+            success=False,
+            error_code="INTERNAL_ERROR"
+        )
         raise HTTPException(
             status_code=500,
             detail="An unexpected error occurred while analyzing the location"

@@ -112,14 +112,69 @@ class RateLimitExceededError(LocationIntelligenceException):
 class ValidationError(LocationIntelligenceException):
     """Raised when input validation fails"""
     
-    def __init__(self, field: str, value: Any, constraint: str):
+    def __init__(self, message: str, field: Optional[str] = None, value: Optional[Any] = None):
+        details = {}
+        if field:
+            details["field"] = field
+        if value is not None:
+            details["value"] = str(value)
+            
         super().__init__(
-            f"Validation failed for field '{field}' with value '{value}': {constraint}",
+            message,
             "VALIDATION_ERROR",
             422,
+            details
+        )
+
+
+class AuthenticationError(LocationIntelligenceException):
+    """Raised when authentication fails"""
+    
+    def __init__(self, message: str = "Authentication failed"):
+        super().__init__(
+            message,
+            "AUTHENTICATION_ERROR",
+            401
+        )
+
+
+class AuthorizationError(LocationIntelligenceException):
+    """Raised when user lacks permission for requested action"""
+    
+    def __init__(self, message: str = "Insufficient permissions"):
+        super().__init__(
+            message,
+            "AUTHORIZATION_ERROR",
+            403
+        )
+
+
+class NotFoundError(LocationIntelligenceException):
+    """Raised when requested resource is not found"""
+    
+    def __init__(self, resource: str, identifier: Optional[str] = None):
+        message = f"{resource} not found"
+        if identifier:
+            message += f": {identifier}"
+            
+        super().__init__(
+            message,
+            "NOT_FOUND",
+            404,
+            {"resource": resource, "identifier": identifier}
+        )
+
+
+class QuotaExceededError(LocationIntelligenceException):
+    """Raised when user API quota is exceeded"""
+    
+    def __init__(self, current_usage: int, quota_limit: int):
+        super().__init__(
+            f"API quota exceeded: {current_usage}/{quota_limit} requests used",
+            "QUOTA_EXCEEDED",
+            429,
             {
-                "field": field,
-                "value": str(value),
-                "constraint": constraint
+                "current_usage": current_usage,
+                "quota_limit": quota_limit
             }
         )

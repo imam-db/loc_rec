@@ -101,6 +101,10 @@ app.add_middleware(
     allowed_hosts=settings.ALLOWED_HOSTS
 )
 
+# Add rate limiting middleware
+from app.middleware.rate_limit import rate_limit_middleware
+app.middleware("http")(rate_limit_middleware)
+
 # Include API router
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
