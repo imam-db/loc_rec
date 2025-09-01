@@ -1,14 +1,43 @@
 "use client"
 
+import { useState } from "react"
 import { MainLayout } from "@/components/layout/main-layout"
 import { MapContainer } from "@/components/maps/map-container"
+import { HeatmapControls } from "@/components/maps/heatmap-controls"
+import { TopAreasList } from "@/components/maps/top-areas-list"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useLocationStore } from "@/stores/location-store"
-import { BUSINESS_CATEGORIES } from "@/lib/api"
+import { useHeatmap } from "@/hooks/use-heatmap"
+import { HeatmapData, TopArea } from "@/types"
 
 export default function HeatmapPage() {
-  const { selectedCategory, setSelectedCategory } = useLocationStore()
+  const [selectedCategory, setSelectedCategory] = useState<string>('')
+  const [hoveredHex, setHoveredHex] = useState<HeatmapData | null>(null)
+
+  const {
+    data: heatmapData,
+    topAreas,
+    metadata,
+    isLoading,
+    error,
+    refetch,
+    opacity,
+    setOpacity,
+    isVisible,
+    setIsVisible,
+  } = useHeatmap({
+    city: 'surabaya',
+    category: selectedCategory,
+    enabled: !!selectedCategory,
+  })
+
+  const handleAreaClick = (area: TopArea) => {
+    // Fly to the selected area - this will be handled by the map
+    console.log('Area clicked:', area)
+  }
+
+  const handleHeatmapHover = (hexData: HeatmapData | null) => {
+    setHoveredHex(hexData)
+  }
 
   return (
     <MainLayout showFooter={false}>
@@ -26,6 +55,11 @@ export default function HeatmapPage() {
               <CardContent className="h-[calc(100%-5rem)]">
                 <MapContainer
                   mode="heatmap"
+                  heatmapData={heatmapData}
+                  heatmapCategory={selectedCategory}
+                  heatmapOpacity={opacity}
+                  heatmapVisible={isVisible}
+                  onHeatmapHover={handleHeatmapHover}
                   className="h-full"
                 />
               </CardContent>
@@ -34,40 +68,67 @@ export default function HeatmapPage() {
 
           {/* Controls Panel */}
           <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Pengaturan</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Kategori Bisnis</label>
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih kategori bisnis" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {BUSINESS_CATEGORIES.map((category) => (
-                        <SelectItem key={category.value} value={category.value}>
-                          {category.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CardContent>
-            </Card>
+            {/* Heatmap Controls */}
+            <HeatmapControls
+              selectedCategory={selectedCategory}
+              onCategoryChange={setSelectedCategory}
+              opacity={opacity}
+              onOpacityChange={setOpacity}
+              isVisible={isVisible}
+              onToggleVisibility={setIsVisible}
+              isLoading={isLoading}
+              onRefresh={refetch}
+              totalHexes={metadata?.totalHexes}
+              avgScore={metadata?.avgScore}
+            />
 
-            {/* Top Areas will be shown here in later tasks */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Area Terbaik</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Pilih kategori bisnis untuk melihat area dengan potensi terbaik
-                </p>
-              </CardContent>
-            </Card>
+            {/* Top Areas List */}
+            <TopAreasList
+              areas={topAreas}
+              isLoading={isLoading && !!selectedCategory}
+              onAreaClick={handleAreaClick}
+            />
+
+            {/* Error Display */}
+            {error && (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="text-center text-red-600">
+                    <p className="text-sm">Gagal memuat data heatmap</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {error.message}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Hovered Hex Info */}
+            {hoveredHex && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm">Area yang Dipilih</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span>Skor:</span>
+                      <span className="font-bold">{Math.round(hoveredHex.score)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>H3 ID:</span>
+                      <span className="text-xs font-mono">{hoveredHex.h3_id}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Koordinat:</span>
+                      <span className="text-xs">
+                        {hoveredHex.lat.toFixed(4)}, {hoveredHex.lon.toFixed(4)}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </div>

@@ -4,113 +4,11 @@ import React from 'react'
 import { cn } from '@/lib/utils'
 import { LocationScore } from '@/types'
 import { ScoreCard } from './score-card'
-// FactorsList component inlined temporarily due to module resolution issues
+import { FactorsList } from './factors-list'
 import { RecommendationPanel } from './recommendation-panel'
 import { Card, CardContent } from '@/components/ui/card'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { TrendingUp, TrendingDown, Minus, Info } from 'lucide-react'
-
-// FactorsList component inlined temporarily due to module resolution issues
-function FactorsList({ factors, loading, className }: { factors: any[], loading?: boolean, className?: string }) {
-  if (loading) {
-    return (
-      <Card className={cn("w-full", className)}>
-        <CardContent className="p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <span>Menganalisis Faktor...</span>
-          </div>
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-lg border">
-                <div className="h-8 w-8 animate-pulse rounded-full bg-gray-200" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-3/4 animate-pulse rounded bg-gray-200" />
-                  <div className="h-3 w-1/2 animate-pulse rounded bg-gray-200" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  if (!factors || factors.length === 0) {
-    return (
-      <Card className={cn("w-full", className)}>
-        <CardContent className="p-6">
-          <div className="text-center text-gray-500 py-8">
-            <Info className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-            <p>Belum ada data faktor untuk ditampilkan</p>
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  return (
-    <Card className={cn("w-full", className)}>
-      <CardContent className="p-6">
-        <h3 className="font-semibold mb-4">Faktor Analisis</h3>
-        <div className="space-y-3">
-          {factors.map((factor: any, index: number) => {
-            const isPositive = factor.impact === 'positive'
-            const isNegative = factor.impact === 'negative'
-            
-            return (
-              <div
-                key={index}
-                className={cn(
-                  "flex items-start gap-3 p-4 rounded-lg border-2 transition-all duration-200",
-                  isPositive && "bg-green-50 border-green-200",
-                  isNegative && "bg-red-50 border-red-200",
-                  !isPositive && !isNegative && "bg-gray-50 border-gray-200"
-                )}
-              >
-                <div className={cn(
-                  "flex-shrink-0 p-2 rounded-full",
-                  isPositive && "bg-green-100",
-                  isNegative && "bg-red-100",
-                  !isPositive && !isNegative && "bg-gray-100"
-                )}>
-                  {isPositive && <TrendingUp className="h-4 w-4 text-green-600" />}
-                  {isNegative && <TrendingDown className="h-4 w-4 text-red-600" />}
-                  {!isPositive && !isNegative && <Minus className="h-4 w-4 text-gray-600" />}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <h4 className="font-medium text-gray-900 text-sm">
-                      {factor.name}
-                    </h4>
-                    <Badge 
-                      variant={isPositive ? 'default' : isNegative ? 'destructive' : 'secondary'}
-                      className="text-xs"
-                    >
-                      {factor.score}/10
-                    </Badge>
-                  </div>
-                  
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-gray-700">
-                      {factor.value}
-                    </p>
-                    <p className="text-xs text-gray-600">
-                      {factor.description}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
 
 interface LocationAnalysisProps {
   score?: LocationScore

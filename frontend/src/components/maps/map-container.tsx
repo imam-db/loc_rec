@@ -4,13 +4,19 @@ import { useRef, useEffect, useState } from "react"
 import maplibregl from "maplibre-gl"
 import { cn } from "@/lib/utils"
 import { LocationSearch } from "./location-search"
+import { HeatmapLayer } from "./heatmap-layer"
 import { MapPin, Navigation, ZoomIn, ZoomOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { HeatmapData } from "@/types"
 
 interface MapContainerProps {
   onLocationSelect?: (lat: number, lon: number, address?: string) => void
   selectedLocations?: Array<{ lat: number; lon: number; id: string; address?: string }>
-  heatmapData?: unknown[]
+  heatmapData?: HeatmapData[]
+  heatmapCategory?: string
+  heatmapOpacity?: number
+  heatmapVisible?: boolean
+  onHeatmapHover?: (hexData: HeatmapData | null) => void
   mode?: 'single' | 'heatmap' | 'compare' | 'multi-branch'
   className?: string
   showSearch?: boolean
@@ -21,6 +27,10 @@ export function MapContainer({
   onLocationSelect,
   selectedLocations = [],
   heatmapData = [],
+  heatmapCategory = '',
+  heatmapOpacity = 0.7,
+  heatmapVisible = true,
+  onHeatmapHover,
   mode = 'single',
   className,
   showSearch = true,
@@ -176,13 +186,8 @@ export function MapContainer({
     setCurrentMarkers(newMarkers)
   }, [selectedLocations])
 
-  // Handle heatmap data
-  useEffect(() => {
-    if (!map.current || !heatmapData.length) return
-
-    // Add heatmap layer logic here
-    // This will be implemented in later tasks
-  }, [heatmapData])
+  // Handle heatmap data - this is now handled by HeatmapLayer component
+  // Remove this useEffect as it's replaced by the HeatmapLayer component
 
   // Handle search location selection
   const handleSearchLocationSelect = (lat: number, lon: number, address: string) => {
@@ -289,6 +294,17 @@ export function MapContainer({
         </div>
       )}
       
+      {/* Heatmap Layer */}
+      {mode === 'heatmap' && heatmapVisible && heatmapData.length > 0 && (
+        <HeatmapLayer
+          map={map.current}
+          data={heatmapData}
+          category={heatmapCategory}
+          opacity={heatmapOpacity}
+          onHexHover={onHeatmapHover}
+        />
+      )}
+
       {/* Loading Indicator */}
       {isLoading && (
         <div className="absolute inset-0 bg-background/80 flex items-center justify-center rounded-lg z-20">

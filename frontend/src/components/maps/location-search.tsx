@@ -229,7 +229,7 @@ export function LocationSearch({
         <Card className="absolute top-full left-0 right-0 mt-1 z-50 shadow-lg">
           <CardContent className="p-3">
             <p className="text-sm text-muted-foreground text-center">
-              Tidak ada hasil ditemukan untuk "{query}"
+              Tidak ada hasil ditemukan untuk &quot;{query}&quot;
             </p>
           </CardContent>
         </Card>
