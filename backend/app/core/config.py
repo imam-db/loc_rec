@@ -43,8 +43,9 @@ class Settings(BaseSettings):
     # Database
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_USER: str = "postgres"
-    POSTGRES_PASSWORD: str = "postgres"
+    POSTGRES_PASSWORD: str = "123456"
     POSTGRES_DB: str = "location_intelligence"
+    DATABASE_URL: Optional[str] = None
     SQLALCHEMY_DATABASE_URI: Optional[PostgresDsn] = None
 
     @field_validator("SQLALCHEMY_DATABASE_URI", mode="before")
@@ -81,6 +82,10 @@ class Settings(BaseSettings):
     MAX_LOCATIONS_PER_COMPARISON: int = 3
     MAX_BRANCHES_FOR_OPTIMIZATION: int = 20
     MIN_BRANCH_DISTANCE_KM: float = 1.5
+    
+    # Development settings
+    DEBUG: bool = False
+    LOG_LEVEL: str = "INFO"
     
     class Config:
         case_sensitive = True
