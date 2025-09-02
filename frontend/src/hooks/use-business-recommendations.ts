@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { ApiClient } from '@/lib/api-client'
-import { BusinessRecommendationRequest, BusinessRecommendationResponse } from '@/types'
+import { BusinessRecommendationRequest } from '@/types'
 
 export function useBusinessRecommendations() {
   const recommendationMutation = useMutation({

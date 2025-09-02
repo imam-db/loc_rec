@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ApiClient } from '@/lib/api-client'
-import { LocationInput, ComparisonResponse } from '@/types'
+import { LocationInput } from '@/types'
 
 export function useComparison() {
   const [selectedLocations, setSelectedLocations] = useState<LocationInput[]>([])

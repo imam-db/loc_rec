@@ -95,12 +95,12 @@ export interface BranchLocation {
   branch_number: number
   lat: number
   lon: number
-  h3_id: string
+  h3_id?: string
   score: number
   confidence: number
   area_name: string
   reasoning: string
-  distance_to_nearest?: number
+  distance_to_nearest?: number | null
 }
 
 export interface MultiBranchResponse {

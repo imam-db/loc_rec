@@ -4,9 +4,18 @@ import { devtools, persist } from 'zustand/middleware'
 export interface User {
   id: string
   email: string
+  full_name?: string
+  phone?: string
+  company?: string
+  business_type?: string
   subscription_tier: 'free' | 'pro' | 'business' | 'enterprise'
   api_quota_used: number
   api_quota_reset: string
+  is_active: boolean
+  is_verified: boolean
+  created_at: string
+  updated_at: string
+  last_login?: string
 }
 
 export interface AuthState {

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { ApiClient } from '@/lib/api-client'
-import { MultiBranchRequest, MultiBranchResponse } from '@/types'
+import { MultiBranchRequest } from '@/types'
 
 export function useMultiBranch() {
   const multiBranchMutation = useMutation({

@@ -1,9 +1,8 @@
 import Link from "next/link"
-import { MapPin, BarChart3, Users, Target, TrendingUp, Star, CheckCircle } from "lucide-react"
+import { MapPin, BarChart3, Users, Target } from "lucide-react"
 import { MainLayout } from "@/components/layout/main-layout"
 import { Button } from "@/components/ui/button"
-import { Card, CardDescription, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 export default function Home() {
   return (

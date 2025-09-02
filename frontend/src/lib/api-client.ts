@@ -1,4 +1,5 @@
 import { api, handleApiError } from './api'
+import { checkQuotaBeforeApiCall } from './auth-api'
 import { 
   LocationInput, 
   ComparisonResponse, 
@@ -7,8 +8,23 @@ import {
   BusinessRecommendationRequest,
   BusinessRecommendationResponse
 } from '@/types'
+import { useAuthStore } from '@/stores/auth-store'
 
 export class ApiClient {
+  /**
+   * Check quota before making API calls for authenticated users
+   */
+  private static async checkQuota(): Promise<void> {
+    const { isAuthenticated } = useAuthStore.getState()
+    
+    if (isAuthenticated) {
+      const hasQuota = await checkQuotaBeforeApiCall()
+      if (!hasQuota) {
+        throw new Error('API quota exceeded. Please upgrade your plan or wait for quota reset.')
+      }
+    }
+  }
+
   /**
    * Compare multiple locations for a specific business category
    */
@@ -17,6 +33,8 @@ export class ApiClient {
     category: string
   ): Promise<ComparisonResponse> {
     try {
+      await this.checkQuota()
+      
       const locationsParam = JSON.stringify(locations)
       const response = await api.get('/api/v1/locations/compare', {
         params: {
@@ -37,6 +55,8 @@ export class ApiClient {
     request: MultiBranchRequest
   ): Promise<MultiBranchResponse> {
     try {
+      await this.checkQuota()
+      
       const response = await api.post('/api/v1/locations/multi-branch', request)
       return response.data
     } catch (error: any) {
@@ -51,6 +71,8 @@ export class ApiClient {
     request: BusinessRecommendationRequest
   ): Promise<BusinessRecommendationResponse> {
     try {
+      await this.checkQuota()
+      
       const response = await api.post('/api/v1/locations/suggest', request)
       return response.data
     } catch (error: any) {

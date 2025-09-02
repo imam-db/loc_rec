@@ -1,3 +1,5 @@
+'use client'
+
 export default function TestCSSPage() {
   return (
     <>
@@ -116,7 +118,7 @@ export default function TestCSSPage() {
             then CSS loading works fine and the issue is specifically with Tailwind CSS compilation.
           </p>
           <p>
-            If everything looks plain/unstyled, then there's a broader CSS loading issue.
+            If everything looks plain/unstyled, then there&apos;s a broader CSS loading issue.
           </p>
         </div>
       </div>
