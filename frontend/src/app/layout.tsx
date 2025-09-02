@@ -3,6 +3,8 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { QueryProvider } from '@/components/providers/query-provider'
 import { ToastProviderWrapper } from '@/components/providers/toast-provider'
+import { ErrorBoundary } from '@/components/error/error-boundary'
+import { NetworkAwareWrapper } from '@/components/ui/network-status'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -26,11 +28,15 @@ export default function RootLayout({
   return (
     <html lang="id" suppressHydrationWarning>
       <body className={inter.className}>
-        <QueryProvider>
-          <ToastProviderWrapper>
-            {children}
-          </ToastProviderWrapper>
-        </QueryProvider>
+        <ErrorBoundary>
+          <QueryProvider>
+            <ToastProviderWrapper>
+              <NetworkAwareWrapper>
+                {children}
+              </NetworkAwareWrapper>
+            </ToastProviderWrapper>
+          </QueryProvider>
+        </ErrorBoundary>
       </body>
     </html>
   )
