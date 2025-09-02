@@ -54,6 +54,9 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return v
         values = info.data if hasattr(info, 'data') else {}
+        # Use DATABASE_URL if available (for Docker)
+        if values.get("DATABASE_URL"):
+            return values.get("DATABASE_URL")
         return PostgresDsn.build(
             scheme="postgresql",
             username=values.get("POSTGRES_USER"),

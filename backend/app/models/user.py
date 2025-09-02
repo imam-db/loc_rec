@@ -26,8 +26,8 @@ class User(Base):
     
     # Subscription and quota management
     subscription_tier = Column(
-        SQLEnum(SubscriptionTier), 
-        default=SubscriptionTier.FREE, 
+        String(20), 
+        default="free", 
         nullable=False
     )
     api_quota_used = Column(Integer, default=0, nullable=False)

@@ -69,7 +69,7 @@ class AuthService:
             phone=user_create.phone,
             company=user_create.company,
             business_type=user_create.business_type,
-            subscription_tier=SubscriptionTier.FREE,
+            subscription_tier="free",
             api_quota_used=0,
             api_quota_reset=date.today()
         )

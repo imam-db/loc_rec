@@ -34,7 +34,8 @@ class CacheService:
             self.redis_client.ping()
             logger.info("Redis connection established successfully")
         except Exception as e:
-            logger.error(f"Failed to connect to Redis: {str(e)}")
+            logger.warning(f"Failed to connect to Redis: {str(e)}")
+            logger.warning("Continuing without Redis caching...")
             self.redis_client = None
     
     def is_available(self) -> bool:

@@ -1,20 +1,17 @@
--- Initialize PostGIS extension for Location Intelligence database
--- This script runs automatically when the PostgreSQL container starts
-
--- Enable PostGIS extension
+-- Initialize PostGIS extension and create necessary extensions
 CREATE EXTENSION IF NOT EXISTS postgis;
-
--- Enable PostGIS topology extension (optional, for advanced spatial operations)
 CREATE EXTENSION IF NOT EXISTS postgis_topology;
+CREATE EXTENSION IF NOT EXISTS fuzzystrmatch;
+CREATE EXTENSION IF NOT EXISTS postgis_tiger_geocoder;
 
--- Enable PostGIS raster extension (optional, for raster data)
-CREATE EXTENSION IF NOT EXISTS postgis_raster;
+-- Create a test table to verify PostGIS is working
+CREATE TABLE IF NOT EXISTS test_spatial (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100),
+    geom GEOMETRY(POINT, 4326)
+);
 
--- Verify PostGIS installation
-SELECT 'PostGIS ' || PostGIS_Version() AS postgis_info;
-
--- Create a simple test to ensure spatial functions work
-SELECT ST_AsText(ST_GeomFromText('POINT(112.7500 -7.2500)', 4326)) AS test_point;
-
--- Log successful initialization
-SELECT 'PostGIS initialization completed successfully' AS status;
+-- Insert a test point (Surabaya coordinates)
+INSERT INTO test_spatial (name, geom) 
+VALUES ('Surabaya', ST_GeomFromText('POINT(112.7521 -7.2575)', 4326))
+ON CONFLICT DO NOTHING;
