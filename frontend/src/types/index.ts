@@ -4,6 +4,7 @@ export interface Location {
   lat: number
   lon: number
   address?: string
+  name?: string
 }
 
 export interface LocationScore {
@@ -56,18 +57,29 @@ export interface HeatmapMetadata {
 }
 
 // Comparison types
-export interface ComparisonResult {
+export interface LocationComparison {
   location: Location
-  score: LocationScore
+  score: number
+  h3_id: string
+  factors: ScoreFactor[]
   pros: string[]
   cons: string[]
   recommendation: string
+  confidence: number
 }
 
 export interface ComparisonResponse {
-  comparisons: ComparisonResult[]
-  recommended_location: string
+  category: string
+  locations: LocationComparison[]
+  best_location: Location
   summary: string
+  generated_at: string
+}
+
+export interface LocationInput {
+  lat: number
+  lon: number
+  name?: string
 }
 
 // Multi-branch types
@@ -76,36 +88,64 @@ export interface MultiBranchRequest {
   category: string
   city: string
   min_distance_km?: number
+  min_score_threshold?: number
 }
 
-export interface MultiBranchResult {
-  location: Location
+export interface BranchLocation {
+  branch_number: number
+  lat: number
+  lon: number
+  h3_id: string
   score: number
+  confidence: number
+  area_name: string
   reasoning: string
-  coverage_area: string
+  distance_to_nearest?: number
 }
 
 export interface MultiBranchResponse {
-  branches: MultiBranchResult[]
-  total_coverage: number
+  category: string
+  requested_branches: number
+  recommended_branches: BranchLocation[]
+  total_coverage_score: number
   optimization_summary: string
+  constraints_applied: {
+    min_distance_km: number
+    min_score_threshold: number
+    city: string
+  }
+  generated_at: string
 }
 
 // Business suggestion types
 export interface BusinessRecommendation {
   category: string
-  category_label: string
-  startup_cost_range: string
-  market_demand: number
-  competition_level: string
+  category_name: string
+  suitability_score: number
+  estimated_startup_cost: number
+  estimated_monthly_revenue: number
+  roi_months: number
+  market_demand: string
   success_factors: string[]
-  description: string
+  risks: string[]
+  location_requirements: string
 }
 
-export interface BusinessSuggestionResponse {
+export interface BusinessRecommendationRequest {
+  budget: number
+  city: string
+  lat?: number
+  lon?: number
+}
+
+export interface BusinessRecommendationResponse {
+  budget: number
   budget_category: 'low' | 'medium' | 'high'
+  city: string
+  location_specific: boolean
   recommendations: BusinessRecommendation[]
-  market_insights: string
+  general_advice: string
+  generated_at: string
 }
 
 // User types

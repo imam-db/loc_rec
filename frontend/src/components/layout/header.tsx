@@ -35,7 +35,7 @@ export function Header() {
             Peta Peluang
           </Link>
           <Link
-            href="/compare"
+            href="/comparison"
             className="text-sm font-medium transition-colors hover:text-primary"
           >
             Bandingkan
@@ -45,6 +45,12 @@ export function Header() {
             className="text-sm font-medium transition-colors hover:text-primary"
           >
             Multi Cabang
+          </Link>
+          <Link
+            href="/business-recommendation"
+            className="text-sm font-medium transition-colors hover:text-primary"
+          >
+            Rekomendasi
           </Link>
         </nav>
 
@@ -95,7 +101,7 @@ export function Header() {
               Peta Peluang
             </Link>
             <Link
-              href="/compare"
+              href="/comparison"
               className="block text-sm font-medium transition-colors hover:text-primary"
               onClick={() => setIsMenuOpen(false)}
             >
@@ -107,6 +113,13 @@ export function Header() {
               onClick={() => setIsMenuOpen(false)}
             >
               Multi Cabang
+            </Link>
+            <Link
+              href="/business-recommendation"
+              className="block text-sm font-medium transition-colors hover:text-primary"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Rekomendasi
             </Link>
             <div className="pt-3 border-t space-y-2">
               <Button variant="ghost" size="sm" className="w-full justify-start" asChild>
