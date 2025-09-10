@@ -12,6 +12,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from pydantic import ValidationError as PydanticValidationError
 
 from app.core.exceptions import LocationIntelligenceException
+from app.core.error_tracking import track_error
+from app.core.logging import get_correlation_id
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -22,6 +24,20 @@ async def location_intelligence_exception_handler(
     exc: LocationIntelligenceException
 ) -> JSONResponse:
     """Handle custom LocationIntelligenceException"""
+    
+    # Track error for monitoring
+    correlation_id = get_correlation_id()
+    await track_error(
+        exc,
+        context={
+            "error_code": exc.error_code,
+            "path": str(request.url),
+            "method": request.method,
+            "details": exc.details
+        },
+        endpoint=str(request.url.path),
+        correlation_id=correlation_id
+    )
     
     logger.error(
         f"LocationIntelligenceException: {exc.error_code} - {exc.message}",
@@ -123,6 +139,19 @@ async def sqlalchemy_exception_handler(
 ) -> JSONResponse:
     """Handle SQLAlchemy database errors"""
     
+    # Track database errors for monitoring
+    correlation_id = get_correlation_id()
+    await track_error(
+        exc,
+        context={
+            "path": str(request.url),
+            "method": request.method,
+            "exception_type": type(exc).__name__
+        },
+        endpoint=str(request.url.path),
+        correlation_id=correlation_id
+    )
+    
     logger.error(
         f"Database error: {str(exc)}",
         extra={
@@ -150,6 +179,19 @@ async def general_exception_handler(
     exc: Exception
 ) -> JSONResponse:
     """Handle unexpected exceptions"""
+    
+    # Track critical errors for immediate attention
+    correlation_id = get_correlation_id()
+    await track_error(
+        exc,
+        context={
+            "path": str(request.url),
+            "method": request.method,
+            "exception_type": type(exc).__name__
+        },
+        endpoint=str(request.url.path),
+        correlation_id=correlation_id
+    )
     
     logger.error(
         f"Unexpected error: {str(exc)}",

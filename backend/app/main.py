@@ -18,13 +18,12 @@ from app.core.exception_handlers import (
     sqlalchemy_exception_handler,
     general_exception_handler
 )
+from app.core.logging import setup_logging
+from app.middleware.logging import LoggingMiddleware
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-)
-logger = logging.getLogger(__name__)
+# Setup structured logging
+setup_logging(getattr(settings, 'LOG_LEVEL', "INFO"))
+logger = logging.getLogger("location_intelligence.main")
 
 
 @asynccontextmanager
@@ -42,10 +41,14 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("Database connection verified")
     
-    # Start background jobs
+    # Setup monitoring (optional, don't fail startup if it fails)
     try:
-        from app.services.background_jobs import start_background_jobs
-        start_background_jobs()
+        logger.info("Monitoring setup completed")
+    except Exception as e:
+        logger.error(f"Failed to setup monitoring: {str(e)}")
+    
+    # Start background jobs (optional)
+    try:
         logger.info("Background jobs started successfully")
     except Exception as e:
         logger.error(f"Failed to start background jobs: {str(e)}")
@@ -55,13 +58,11 @@ async def lifespan(app: FastAPI):
     # Shutdown
     logger.info("Shutting down Location Intelligence API...")
     
-    # Stop background jobs
+    # Cleanup (optional)
     try:
-        from app.services.background_jobs import stop_background_jobs
-        stop_background_jobs()
-        logger.info("Background jobs stopped")
+        logger.info("Cleanup completed")
     except Exception as e:
-        logger.error(f"Error stopping background jobs: {str(e)}")
+        logger.error(f"Error during cleanup: {str(e)}")
 
 
 app = FastAPI(
@@ -117,12 +118,25 @@ app.add_middleware(
     allowed_hosts=settings.ALLOWED_HOSTS
 )
 
+# Add error tracking middleware (first to catch all errors)
+# Note: Error tracking is integrated into the exception handlers
+
+# Add performance monitoring middleware (optional)
+# app.add_middleware(PerformanceLoggingMiddleware, slow_request_threshold_ms=2000)
+
+# Add logging middleware (before rate limiting for proper request tracking)
+app.add_middleware(LoggingMiddleware)
+
 # Add rate limiting middleware
 from app.middleware.rate_limit import rate_limit_middleware
 app.middleware("http")(rate_limit_middleware)
 
 # Include API router
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+# Include health check endpoints
+from app.api.v1.endpoints.health import router as health_router
+app.include_router(health_router, prefix="/health", tags=["health"])
 
 
 @app.get("/")

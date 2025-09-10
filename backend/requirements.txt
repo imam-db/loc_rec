@@ -37,3 +37,9 @@ schedule==1.2.2
 
 # Additional database utilities
 asyncpg==0.29.0
+
+# System monitoring
+psutil==5.9.8
+
+# Structured logging and monitoring
+python-json-logger==2.0.7

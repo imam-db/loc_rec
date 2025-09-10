@@ -90,6 +90,23 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
     
+    # Monitoring and performance settings
+    ENABLE_PERFORMANCE_MONITORING: bool = True
+    SLOW_REQUEST_THRESHOLD_MS: float = 2000
+    ENABLE_ERROR_TRACKING: bool = True
+    ERROR_ALERT_THRESHOLD: int = 5
+    ERROR_ALERT_COOLDOWN_MINUTES: int = 30
+    
+    # Alerting configuration (optional)
+    ALERT_EMAIL_ENABLED: bool = False
+    ALERT_EMAIL_FROM: Optional[str] = None
+    ALERT_EMAIL_TO: Optional[str] = None
+    ALERT_WEBHOOK_URL: Optional[str] = None
+    SMTP_HOST: Optional[str] = None
+    SMTP_PORT: Optional[int] = None
+    SMTP_USERNAME: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
+    
     class Config:
         case_sensitive = True
         env_file = ".env"

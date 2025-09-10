@@ -1,4 +1,5 @@
 from typing import List, Literal, Optional, Any, Dict
+from datetime import datetime
 from pydantic import BaseModel, Field
 
 
@@ -299,6 +300,55 @@ class BusinessRecommendationResponse(BaseModel):
                 ],
                 "general_advice": "With your budget, focus on businesses with proven demand and manageable competition",
                 "generated_at": "2024-01-15T10:30:00Z"
+            }
+        }
+    }
+
+# Health Check Schemas
+class HealthCheckResponse(BaseModel):
+    """Basic health check response."""
+    status: str = Field(..., description="Health status")
+    timestamp: datetime = Field(..., description="Check timestamp")
+    version: str = Field(..., description="Application version")
+
+
+class DetailedHealthResponse(BaseModel):
+    """Detailed health check response with component status."""
+    status: str = Field(..., description="Overall health status")
+    timestamp: datetime = Field(..., description="Check timestamp")
+    version: str = Field(..., description="Application version")
+    duration_ms: float = Field(..., description="Health check duration in milliseconds")
+    components: Dict[str, Any] = Field(..., description="Individual component health status")
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "status": "healthy",
+                "timestamp": "2024-01-15T10:30:00Z",
+                "version": "1.0.0",
+                "duration_ms": 125.5,
+                "components": {
+                    "database": {
+                        "status": "healthy",
+                        "response_time_ms": 45.2,
+                        "details": "PostgreSQL connection successful"
+                    },
+                    "redis": {
+                        "status": "healthy",
+                        "response_time_ms": 12.1,
+                        "memory_usage_mb": 128.5,
+                        "connected_clients": 5,
+                        "details": "Redis connection successful"
+                    },
+                    "performance": {
+                        "status": "healthy",
+                        "avg_response_time_ms": 245.8,
+                        "total_requests": 1250,
+                        "error_rate": 0.002,
+                        "cache_hit_rate": 0.85,
+                        "details": "Performance metrics within acceptable range"
+                    }
+                }
             }
         }
     }

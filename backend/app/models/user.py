@@ -94,6 +94,8 @@ class APIUsage(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(UUID(as_uuid=True), nullable=True, index=True)  # Nullable for anonymous usage
     endpoint = Column(String(255), nullable=False, index=True)
+    method = Column(String(10), nullable=False, default="GET")
+    status_code = Column(Integer, nullable=False, default=200)
     
     # Request details
     lat = Column(String(20), nullable=True)  # Store as string for privacy
@@ -108,6 +110,7 @@ class APIUsage(Base):
     # Metadata
     ip_address = Column(String(45), nullable=True)  # IPv6 compatible
     user_agent = Column(Text, nullable=True)
+    correlation_id = Column(String(100), nullable=True, index=True)
     
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     

@@ -1,12 +1,16 @@
 """
-Unit tests for the scoring algorithm and business logic.
+Comprehensive unit tests for the scoring algorithm and business logic.
 
 Tests cover various input scenarios, edge cases, and validation of scoring
-calculations for different business categories.
+calculations for different business categories. This test suite ensures
+the scoring engine meets all requirements for accuracy, consistency,
+and robustness.
 """
 
 import pytest
 from unittest.mock import Mock
+import math
+from typing import List, Dict, Any
 
 from app.services.scoring import ScoringEngine, BusinessCategory, ScoreFactor, LocationScore
 from app.models.geo import GeoHexFeature

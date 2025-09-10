@@ -1,8 +1,9 @@
 import logging
+import time
 from typing import Optional
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 import h3
 
@@ -17,6 +18,9 @@ from app.services.scoring import ScoringEngine
 from app.services.auth import AuthService
 from app.services.heatmap import HeatmapService
 from app.services.cache import cache_service
+from app.services.analytics import analytics_service, AnalyticsService
+from app.core.monitoring import monitor_api_call
+from app.core.logging import get_correlation_id
 from app.models.geo import GeoHexFeature, HexScore
 from app.models.user import User
 from app.core.config import settings
@@ -26,15 +30,20 @@ from app.core.exceptions import (
     ScoringEngineError,
     ValidationError
 )
+from app.core.logging import get_logger, get_correlation_id
+from app.core.monitoring import monitor_api_performance
+from app.core.error_tracking import error_tracker, ErrorSeverity, ErrorCategory
 
 # Configure logging
-logger = logging.getLogger(__name__)
+logger = get_logger("location_intelligence.locations")
 
 router = APIRouter()
 
 
 @router.get("/score", response_model=LocationScore)
+@monitor_api_performance("/locations/score", "GET")
 async def get_location_score(
+    request: Request,
     coordinates: tuple[float, float] = Depends(deps.validate_coordinates),
     category: str = Depends(deps.validate_business_category),
     db: Session = Depends(deps.get_db),
@@ -80,7 +89,26 @@ async def get_location_score(
         h3_id = h3.geo_to_h3(lat, lon, 8)
         logger.info(f"Analyzing location: lat={lat}, lon={lon}, h3_id={h3_id}, category={category}")
         
-        # Log API usage
+        # Track analytics with enhanced monitoring
+        start_time = time.time()
+        correlation_id = get_correlation_id()
+        
+        # Initialize analytics service
+        analytics = AnalyticsService(db)
+        
+        # Track API usage with new analytics service
+        await analytics.track_api_usage(
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/score",
+            method="GET",
+            lat=lat,
+            lon=lon,
+            category=category,
+            success=True,
+            correlation_id=correlation_id
+        )
+        
+        # Also keep the old logging for backward compatibility
         AuthService.log_api_usage(
             db=db,
             user_id=current_user.id if current_user else None,
@@ -149,6 +177,20 @@ async def get_location_score(
             
             logger.info(f"Computed and cached new score: {score} for {h3_id}, category {category}")
             
+            # Track successful analytics
+            response_time_ms = (time.time() - start_time) * 1000
+            await analytics_service.track_api_usage(
+                endpoint="/locations/score",
+                method="GET",
+                response_time_ms=response_time_ms,
+                status_code=200,
+                user_id=current_user.id if current_user else None,
+                subscription_tier=current_user.subscription_tier.value if current_user else None,
+                lat=lat,
+                lon=lon,
+                category=category
+            )
+            
             return LocationScore(
                 score=int(score),
                 h3_id=h3_id,
@@ -159,9 +201,32 @@ async def get_location_score(
             
         except Exception as e:
             logger.error(f"Scoring engine error for {h3_id}, category {category}: {str(e)}")
+            
+            # Track error
+            error_tracker.track_error(
+                exception=e,
+                severity=ErrorSeverity.HIGH,
+                category=ErrorCategory.BUSINESS_LOGIC,
+                user_id=current_user.id if current_user else None,
+                endpoint="/locations/score",
+                method="GET",
+                context={"h3_id": h3_id, "category": category, "lat": lat, "lon": lon}
+            )
+            
             raise ScoringEngineError(h3_id, category, str(e))
             
     except InvalidLocationError as e:
+        # Track error
+        error_tracker.track_error(
+            exception=e,
+            severity=ErrorSeverity.LOW,
+            category=ErrorCategory.VALIDATION,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/score",
+            method="GET",
+            context={"lat": lat, "lon": lon, "category": category}
+        )
+        
         # Log failed API usage
         AuthService.log_api_usage(
             db=db,
@@ -175,6 +240,17 @@ async def get_location_score(
         )
         raise
     except DataUnavailableError as e:
+        # Track error
+        error_tracker.track_error(
+            exception=e,
+            severity=ErrorSeverity.MEDIUM,
+            category=ErrorCategory.SYSTEM,
+            user_id=current_user.id if current_user else None,
+            endpoint="/locations/score",
+            method="GET",
+            context={"lat": lat, "lon": lon, "category": category}
+        )
+        
         # Log failed API usage
         AuthService.log_api_usage(
             db=db,
