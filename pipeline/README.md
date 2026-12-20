@@ -26,7 +26,9 @@ Semua keluaran ada di `data/<kota>/`, yang diabaikan git.
 | `population` | WorldPop 100 m + total per desa (Disdukcapil) | `population_hex.parquet` (`h3`, `population`, `worldpop_raw`), `population_desa.parquet` (tabel kalibrasi) |
 | `pois` | Overture Places + OSM | `pois.parquet` (`kind`: kategori / pembangkit / lainnya) |
 | `roads` | OSM (Overpass) | `roads_hex.parquet` (`road_length_m`, `road_score`, `major_road_m`) |
+| `scores` | keluaran tahap di atas + bobot di konfigurasi | `hex_features.parquet` (fitur per sel, `in_city`, desa), `hex_scores.parquet` (skor per sel dan kategori, rincian faktor) |
 | `report` | statistik tahap lain | `laporan.md`, `stats.json` |
+| `load` | semua keluaran di atas | tabel PostGIS (lihat [api/schema.sql](../api/schema.sql)). Hanya jalan bila `DATABASE_URL` di-set atau diminta dengan `--stage load` |
 
 ## Menambah kota
 

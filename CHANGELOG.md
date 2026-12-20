@@ -7,6 +7,7 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 
 | Tanggal | PR / commit | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-20 | branch `v2` | Fase 2: model skor, muat ke PostGIS, API v2 (`api/`) | [spec v2 §5.4–5.10](docs/specs/v2-denpasar.md), [ADR 0008](docs/adr/0008-skema-db-dibangun-ulang-tanpa-alembic.md) |
 | 2026-12-20 | branch `v2` | Fase 1: pipeline data Denpasar (batas, populasi, POI, jalan, laporan) | [spec v2 §5.3](docs/specs/v2-denpasar.md), [ADR 0006](docs/adr/0006-sumber-data-v2.md) |
 | 2026-12-20 | branch `v2` | Dokumen v2: spec Denpasar, ADR 0001–0007, struktur dokumentasi | [spec v2](docs/specs/v2-denpasar.md), [ADR](docs/adr/README.md) |
 | 2026-12-20 | `914322c` (tag `v1-final`) | Penutup v1: pekerjaan heatmap terakhir dirapikan, skrip sementara dipindah ke `backend/scripts/dev/` | [ADR 0004](docs/adr/0004-v2-ramping-untuk-portofolio.md) |
@@ -24,7 +25,22 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 
 ## [Belum dirilis]
 
-### Ditambah
+### Ditambah (Fase 2)
+- **Model skor** `pipeline/scoring.py`: lima faktor (populasi, kejenuhan, aktivitas, pembangkit, akses) di area tangkapan cincin H3, normalisasi persentil terhadap sel di dalam kota, label, kelengkapan data, dan multi-cabang greedy dengan penalti kanibalisasi. Fungsi yang sama dipakai pipeline dan API.
+- Tahap pipeline `scores` (`hex_features.parquet`, `hex_scores.parquet`) dan `load` (ke PostGIS; jalan otomatis bila `DATABASE_URL` di-set).
+- **API v2** di `api/` (FastAPI, hanya baca): `/health`, `/cities`, `/cities/{city}/sources`, `/score`, `/heatmap` (JSON atau GeoJSON, res 8 = rata-rata sel anak), `/top-areas` (tanpa sel bertetangga), `/multi-branch`. Titik di luar kota → 422. Pembatasan laju per IP di memori.
+- Skema `api/schema.sql` (cities, admin_areas, pois, hex_features, hex_scores).
+- Parameter skor per kategori di `config/cities/denpasar.yaml`: bobot, `catchment_k` (minimarket k = 1), dan kelompok pembangkit. Validasi: bobot lengkap, non-negatif, berjumlah 1.
+- 26 tes model skor (invarian: kompetitor bertambah tidak menaikkan skor, populasi bertambah tidak menurunkan skor, skor 0–100, multi-cabang) dan 15 tes API terhadap kota sintetis di PostGIS (`TEST_DATABASE_URL`).
+- ADR 0008: skema database dibangun ulang dari pipeline, tanpa Alembic.
+
+### Diperbaiki (Fase 2)
+- `cells_covering` mengembalikan sel ganda untuk batas berbentuk MultiPolygon (5 sel di Denpasar). Jumlah sel Denpasar menjadi 1.530.
+
+### Diubah (Fase 2)
+- Spec v2 §5.7 (tanpa Alembic) dan §5.10 baru (keputusan rinci Fase 2). Status Fase 2 selesai.
+
+### Ditambah (Fase 1)
 - **Pipeline data v2** (`pipeline/`, `python -m pipeline run --city <slug>`), dengan konfigurasi kota di `config/cities/denpasar.yaml`:
   - `boundary`: batas kota, 4 kecamatan, dan 42 desa dari OSM.
   - `population`: raster WorldPop 100 m dikalibrasi per piksel ke data Disdukcapil per desa, dengan "wilayah sisa" untuk desa tanpa poligon (Serangan), lalu dijumlahkan per sel H3 res 9.

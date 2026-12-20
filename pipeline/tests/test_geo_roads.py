@@ -54,3 +54,12 @@ def test_way_cell_lengths_total_matches_metric_length():
     expected = np.hypot(np.diff(xs), np.diff(ys)).sum()
     assert sum(per_cell.values()) == pytest.approx(expected)
     assert len(per_cell) > 5  # ±3,5 km melewati banyak sel res 9
+
+
+def test_cells_covering_multipolygon_has_no_duplicates():
+    from shapely.geometry import MultiPolygon
+
+    # Dua bagian yang bersebelahan: sel di perbatasan menyentuh keduanya.
+    area = MultiPolygon([box(115.20, -8.66, 115.21, -8.64), box(115.21, -8.66, 115.22, -8.64)])
+    cells = cells_covering(area, 9)
+    assert len(cells) == len(set(cells))

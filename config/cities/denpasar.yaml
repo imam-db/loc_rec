@@ -52,23 +52,50 @@ categories:
     overture: [coffee_shop, cafe]
     osm: ["amenity=cafe"]
     data_quality: normal
+    scoring:
+      catchment_k: 2
+      weights: {populasi: 0.25, kejenuhan: 0.25, aktivitas: 0.20, pembangkit: 0.20, akses: 0.10}
+      generators: [pendidikan, kantor, penginapan, belanja_wisata]
   rumah_makan:
     label: Rumah makan
     overture: [restaurant, casual_eatery]
     osm: ["amenity=restaurant"]
     data_quality: normal
+    scoring:
+      catchment_k: 2
+      weights: {populasi: 0.25, kejenuhan: 0.20, aktivitas: 0.25, pembangkit: 0.15, akses: 0.15}
+      generators: [pendidikan, kantor, penginapan, kesehatan, belanja_wisata]
   minimarket:
     label: Minimarket
     overture: [convenience_store]
     osm: ["shop=convenience"]
-    # Jumlah Indomaret/Alfamart di OSM dan Overture sama-sama rendah (±40 dan ±30).
-    # Bisa kurang hitung, bisa juga akibat pembatasan ritel modern di Bali. Belum divalidasi.
+    # Gerai bermerek di OSM dan Overture hampir tidak tumpang tindih (rata-rata berjarak ±1 km),
+    # jadi tiap sumber kurang hitung. Gabungan keduanya pun belum divalidasi (spec §6.1).
     data_quality: diduga_kurang
+    scoring:
+      catchment_k: 1   # ±300 m, umumnya didatangi dengan jalan kaki
+      weights: {populasi: 0.35, kejenuhan: 0.30, aktivitas: 0.10, pembangkit: 0.05, akses: 0.20}
+      generators: [pendidikan, kantor]
   laundry:
     label: Laundry
     overture: [laundry_service]
     osm: ["shop=laundry", "shop=dry_cleaning"]
     data_quality: normal
+    scoring:
+      catchment_k: 2
+      weights: {populasi: 0.40, kejenuhan: 0.30, aktivitas: 0.05, pembangkit: 0.15, akses: 0.10}
+      generators: [pendidikan, penginapan]   # kos mahasiswa dan penginapan
+
+# Parameter skor bersama (spec §5.4, §5.10).
+scoring:
+  saturation_smoothing: 500   # jiwa; penghalus pada kejenuhan = kompetitor × 1000 / (populasi + penghalus)
+  labels: {rendah_di_bawah: 40, tinggi_mulai: 70}
+  data_quality:
+    min_pois: 5               # < ini di area tangkapan -> kelengkapan rendah
+    medium_confidence_below: 0.85
+  multi_branch:
+    cannibalization: 1.0      # porsi populasi area tangkapan cabang terpilih yang dianggap terpakai
+    max_branches: 10
 
 # Pembangkit keramaian (faktor "pembangkit" di spec §5.4). Hanya dari Overture.
 demand_generators:

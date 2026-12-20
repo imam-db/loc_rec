@@ -5,6 +5,7 @@ h3>=4.1
 numpy>=2.0
 pandas>=2.2
 pyarrow>=17
+psycopg2-binary>=2.9   # tahap load
 pyproj>=3.6
 pyyaml>=6.0
 rasterio>=1.4

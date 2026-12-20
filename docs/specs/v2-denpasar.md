@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Disetujui (Fase 1 selesai 2026-12-20) |
+| Status | Disetujui (Fase 1 dan 2 selesai 2026-12-20) |
 | Tanggal | 2026-12-20 |
 | Keputusan terkait | [ADR 0004](../adr/0004-v2-ramping-untuk-portofolio.md), [ADR 0005](../adr/0005-denpasar-dan-kota-sebagai-konfigurasi.md), [ADR 0006](../adr/0006-sumber-data-v2.md), [ADR 0007](../adr/0007-tanpa-auth-langganan-redis-di-v2.md) |
 | Menggantikan | Spec v1 di `.kiro/specs/location-intelligence-mvp/` (tetap disimpan sebagai arsip) |
@@ -175,7 +175,7 @@ Hasilnya tidak dijamin optimal. Ini disebut terang-terangan di UI dan README. Al
 | `hex_features` | `city_slug`, `h3`, `res`, `population`, `poi_total`, `road_score`, `major_road_m`, `admin_area_id` |
 | `hex_scores` | `city_slug`, `h3`, `category`, `score`, `factors` (jsonb), `data_quality`, `computed_at` |
 
-Migrasi memakai satu jalur Alembic saja.
+Skema ditulis sebagai satu file SQL dan dimuat ulang oleh pipeline, tanpa Alembic ([ADR 0008](../adr/0008-skema-db-dibangun-ulang-tanpa-alembic.md)). Semua tabel diberi kolom `in_city` bila relevan (§5.10).
 
 ### 5.8 API (`/api/v1`)
 
@@ -206,6 +206,34 @@ Migrasi memakai satu jalur Alembic saja.
 | Skrip `check_*`, `add_*`, `fix_*`, `test_*` di root `backend/` | Dibuang. Fungsinya digantikan pipeline |
 
 Target ukuran: **±5–8 ribu baris** kode (v1: ±33 ribu baris termasuk tes).
+
+### 5.10 Keputusan rinci Fase 2 (2026-12-20)
+
+**Letak kode**
+- API v2 ditulis di folder baru **`api/`**. Folder v1 `backend/` dan `frontend/` dibiarkan sampai v2 punya frontend sendiri, lalu dihapus dalam satu commit (Fase 5). Kode lamanya tetap ada di tag `v1-final`.
+- Rumus skor ada di **`pipeline/scoring.py`**, berupa fungsi murni numpy/pandas. Modul ini dipakai pipeline untuk menghitung di muka, dan dipakai API untuk menghitung ulang di multi-cabang. Satu rumus, satu tempat.
+- Skema database ada di `api/schema.sql` dan dimuat oleh tahap pipeline `load`. **Tanpa Alembic** (ADR 0008).
+
+**Rumus faktor** (semua parameter di konfigurasi kota, per kategori)
+
+| Faktor | Nilai mentah | Catatan |
+| --- | --- | --- |
+| `populasi` | Σ penduduk terkalibrasi di area tangkapan | |
+| `kejenuhan` | kompetitor × 1.000 / (populasi + penghalus) | Penghalus awal 500 jiwa, supaya sel berpenduduk sangat sedikit tidak langsung dianggap jenuh. Dibalik saat normalisasi |
+| `aktivitas` | Σ semua POI (kategori, pembangkit, lainnya) di area tangkapan | |
+| `pembangkit` | Σ POI pembangkit dari kelompok yang dipilih untuk kategori itu | Mis. `laundry` hanya memakai pendidikan dan penginapan |
+| `akses` | rata-rata dari persentil Σ `road_score` di area tangkapan dan (1 − persentil jarak sel ke jalan utama) | |
+
+- **Semesta persentil:** sel yang pusatnya berada di dalam batas kota (`in_city`). Sel tepi yang pusatnya di luar kota tetap diberi skor, tapi tidak memengaruhi distribusi.
+- **Persentil** memakai peringkat rata-rata untuk nilai seri, dibagi jumlah sel, sehingga hasilnya 0–1.
+- **Area tangkapan awal:** `k = 2` (±600 m) untuk kopi, rumah makan, dan laundry; `k = 1` (±300 m) untuk minimarket, yang umumnya didatangi dengan jalan kaki.
+
+**API**
+- **F1 (`/score`):** titik → sel res 9 → skor yang sudah dihitung di muka. API menambahkan kompetitor terdekat di dalam area tangkapan dan poligon area tangkapannya. Tidak ada perhitungan skor saat permintaan datang.
+- **Heatmap res 8:** rata-rata skor sel res 9 anaknya yang `in_city`.
+- **`/top-areas`:** sel dengan skor tertinggi, dengan syarat tiap sel terpilih tidak berada di area tangkapan sel yang sudah terpilih. Tujuannya supaya daftar tidak dipenuhi sel yang bertetangga. Nama area diambil dari desa tempat pusat sel berada.
+- **F3 (`/multi-branch`):** fitur seluruh sel dimuat ke memori sekali per (kota, kategori). Setelah sebuah cabang dipilih, populasi di area tangkapannya dikurangi sebesar `cannibalization` (awal 1,0 = habis terpakai). Faktor `populasi` dan `kejenuhan` kandidat di sekitarnya lalu dihitung ulang dan dinormalisasi terhadap **distribusi kota awal**, sehingga skor antar langkah tetap sebanding.
+- **Pembatasan laju:** di memori, per IP, awal 60 permintaan/menit. Konfigurasi API lewat variabel lingkungan: `DATABASE_URL`, `CORS_ORIGINS`, `RATE_LIMIT_PER_MINUTE`.
 
 ## 6. Tes
 

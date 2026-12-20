@@ -31,7 +31,8 @@ def relation_to_polygon(element: dict) -> Polygon | MultiPolygon:
 def cells_covering(geom: Polygon | MultiPolygon, res: int) -> list[str]:
     """Semua sel H3 yang bersinggungan dengan geometri (bukan hanya yang pusatnya di dalam)."""
     shp = h3.geo_to_h3shape(mapping(geom))
-    return sorted(h3.h3shape_to_cells_experimental(shp, res, contain="overlap"))
+    # Untuk MultiPolygon, hasil per bagian digabung dan bisa berisi sel ganda di perbatasan bagian.
+    return sorted(set(h3.h3shape_to_cells_experimental(shp, res, contain="overlap")))
 
 
 def cell_polygon(cell: str) -> Polygon:

@@ -9,6 +9,8 @@
 | [specs/](specs/) | Rincian teknis fitur, ditulis sebelum implementasi |
 | [specs/v2-denpasar.md](specs/v2-denpasar.md) | Spesifikasi v2 ramping, kota Denpasar |
 | [roadmap.md](roadmap.md) | Rencana dan status fitur |
+| [../pipeline/README.md](../pipeline/README.md) | Pipeline data v2: tahap, keluaran, menambah kota |
+| [../api/README.md](../api/README.md) | API v2: menjalankan, endpoint, tes |
 
 ## Dokumen produk awal (konteks v1)
 
