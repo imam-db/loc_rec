@@ -59,8 +59,11 @@ def classify_osm(tags: dict, cfg: CityConfig) -> str | None:
 
 # ---------- deduplikasi ----------
 
-def _norm(name: str | None) -> str:
-    return re.sub(r"[^a-z0-9 ]", "", (name or "").lower()).strip()
+def _norm(name: object) -> str:
+    # Nama kosong bisa berupa None atau NaN (pandas 3 memakai NaN untuk string kosong).
+    if not isinstance(name, str):
+        return ""
+    return re.sub(r"[^a-z0-9 ]", "", name.lower()).strip()
 
 
 def name_similarity(a: str | None, b: str | None) -> float:

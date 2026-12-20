@@ -33,8 +33,12 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 - `api/tests/fixture_city.py`: kota sintetis `uji` dipisah dari conftest supaya bisa dipakai tes API dan E2E (`python -m api.tests.fixture_city <url>`).
 - **CI GitHub Actions** `.github/workflows/v2.yml`: empat job (pipeline, API dengan service PostGIS, frontend, E2E).
 
+### Diperbaiki (Fase 4)
+- Deduplikasi POI gagal bila nama kosong berupa `NaN` (perilaku pandas 3, ketahuan di CI). Ditambah tesnya.
+
 ### Diubah (Fase 4)
 - Repo GitHub dijadikan publik supaya GitHub Actions bisa berjalan.
+- Action GitHub memakai versi terbaru (checkout, setup-python, setup-node, upload-artifact v7) karena runtime Node 20 sudah usang.
 - Workflow v1 `ci-cd.yml` dihapus di branch `v2` (menguji `frontend/` dan `backend/` milik v1).
 
 ### Ditambah (Fase 3)

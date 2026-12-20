@@ -32,6 +32,7 @@ def test_name_similarity():
     assert name_similarity("Kopi Kenangan Renon", "KOPI KENANGAN - Renon") >= 0.9
     assert name_similarity("Indomaret", "Indomaret Sesetan") == 1.0  # salah satu memuat yang lain
     assert name_similarity(None, "Apa saja") == 1.0
+    assert name_similarity(float("nan"), "Apa saja") == 1.0  # pandas 3: nama kosong = NaN
     assert name_similarity("Warung Kopi Bali", "Laundry Express") < 0.6
 
 
