@@ -33,3 +33,6 @@ logs/
 /data/
 .pytest_cache/
 __pycache__/
+
+# Konfigurasi pratinjau lokal Claude Code
+.claude/launch.json

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Disetujui (Fase 1 dan 2 selesai 2026-12-20) |
+| Status | Disetujui (Fase 1–3 selesai 2026-12-20) |
 | Tanggal | 2026-12-20 |
 | Keputusan terkait | [ADR 0004](../adr/0004-v2-ramping-untuk-portofolio.md), [ADR 0005](../adr/0005-denpasar-dan-kota-sebagai-konfigurasi.md), [ADR 0006](../adr/0006-sumber-data-v2.md), [ADR 0007](../adr/0007-tanpa-auth-langganan-redis-di-v2.md) |
 | Menggantikan | Spec v1 di `.kiro/specs/location-intelligence-mvp/` (tetap disimpan sebagai arsip) |
@@ -234,6 +234,26 @@ Target ukuran: **±5–8 ribu baris** kode (v1: ±33 ribu baris termasuk tes).
 - **`/top-areas`:** sel dengan skor tertinggi, dengan syarat tiap sel terpilih tidak berada di area tangkapan sel yang sudah terpilih. Tujuannya supaya daftar tidak dipenuhi sel yang bertetangga. Nama area diambil dari desa tempat pusat sel berada.
 - **F3 (`/multi-branch`):** fitur seluruh sel dimuat ke memori sekali per (kota, kategori). Setelah sebuah cabang dipilih, populasi di area tangkapannya dikurangi sebesar `cannibalization` (awal 1,0 = habis terpakai). Faktor `populasi` dan `kejenuhan` kandidat di sekitarnya lalu dihitung ulang dan dinormalisasi terhadap **distribusi kota awal**, sehingga skor antar langkah tetap sebanding.
 - **Pembatasan laju:** di memori, per IP, awal 60 permintaan/menit. Konfigurasi API lewat variabel lingkungan: `DATABASE_URL`, `CORS_ORIGINS`, `RATE_LIMIT_PER_MINUTE`.
+
+### 5.11 Keputusan rinci Fase 3 (2026-12-20)
+
+Lihat [ADR 0009](../adr/0009-frontend-v2-ramping-di-web.md) untuk alasan memilih folder `web/`, MapLibre langsung, dan OpenFreeMap.
+
+**Tata letak `/`:** peta penuh layar dengan panel samping (di layar sempit: panel di bawah peta). Bagian atas panel berisi pilihan kategori dan tiga tab mode:
+
+| Mode | Interaksi | Isi panel |
+| --- | --- | --- |
+| Analisis titik (F1) | Klik peta. Titik juga tersimpan di URL (`?lat=&lon=&kategori=`) supaya hasil bisa dibagikan | Skor besar dengan label, kelengkapan data, rincian lima faktor (nilai, bobot, kontribusi), nama desa, kompetitor terdekat. Peta menampilkan area tangkapan dan kompetitor |
+| Peta panas (F2) | Pindah antara res 8 (zoom jauh) dan res 9 (zoom dekat) secara otomatis. Arahkan kursor ke sel untuk melihat skornya | Legenda warna, daftar area teratas. Klik satu area: peta terbang ke sana |
+| Multi-cabang (F3) | Isi jumlah cabang dan jarak minimum | Daftar cabang usulan dengan skor sebelum dan sesudah penalti. Penanda bernomor di peta. Catatan bila hasil kurang dari permintaan |
+
+**Warna skor:** tiga warna sesuai label (Rendah, Sedang, Tinggi), dengan gradasi di dalam tiap rentang. Legenda selalu menyebut bahwa skor relatif di dalam kota.
+
+**Halaman `/tentang`:** cara kerja skor (lima faktor dan bobot per kategori, diambil dari API), keterbatasan, ringkasan data (jumlah POI per kategori, total penduduk), serta sumber data dan lisensi. Atribusi sumber juga selalu tampil di pojok peta.
+
+**Perubahan API kecil untuk frontend:** `/cities` menambah `bbox` dan `pusat`; `/cities/{city}/sources` menambah `ringkasan` (statistik dari pipeline).
+
+**Konfigurasi:** `NEXT_PUBLIC_API_URL` (bawaan `http://localhost:8000`), `NEXT_PUBLIC_MAP_STYLE` (bawaan gaya `positron` OpenFreeMap).
 
 ## 6. Tes
 

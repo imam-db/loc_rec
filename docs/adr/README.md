@@ -17,5 +17,6 @@ Aturan:
 | [0006](0006-sumber-data-v2.md) | Sumber data v2: Overture, OSM, WorldPop, Disdukcapil | Diterima | 2026-12-20 |
 | [0007](0007-tanpa-auth-langganan-redis-di-v2.md) | v2 tanpa login, langganan, dan Redis | Diusulkan | 2026-12-20 |
 | [0008](0008-skema-db-dibangun-ulang-tanpa-alembic.md) | Skema database v2 dibangun ulang dari pipeline, tanpa Alembic | Diterima | 2026-12-20 |
+| [0009](0009-frontend-v2-ramping-di-web.md) | Frontend v2 ditulis ulang di `web/`, MapLibre langsung, peta dasar OpenFreeMap | Diterima | 2026-12-20 |
 
 ADR 0001–0003 adalah keputusan v1 yang baru ditulis pada 2026-12-20. Tanggalnya mengikuti commit asal keputusan tersebut.

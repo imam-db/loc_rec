@@ -37,8 +37,11 @@ def cities(conn: Connection = Depends(get_conn)):
             "slug": c.slug, "nama": c.name, "tanggal_snapshot": c.snapshot_date,
             "h3_res": c.h3_res, "display_res": c.display_res,
             "kategori": [{"slug": s, "label": v["label"], "kelengkapan_data": v["data_quality"],
-                          "radius_tangkapan_k": v["catchment_k"]} for s, v in c.config["categories"].items()],
+                          "radius_tangkapan_k": v["catchment_k"], "bobot": v["weights"],
+                          "pembangkit": v["generators"]} for s, v in c.config["categories"].items()],
             "label_skor": c.scoring.get("labels"),
+            "bbox": [round(v, 5) for v in c.bbox],          # [barat, selatan, timur, utara]
+            "pusat": [round(v, 5) for v in c.center],       # [lon, lat]
         }
         for c in list_cities(conn)
     ]
@@ -47,7 +50,23 @@ def cities(conn: Connection = Depends(get_conn)):
 @router.get("/cities/{city}/sources")
 def sources(city: str, conn: Connection = Depends(get_conn)):
     c = get_city(conn, city)
-    return {"kota": c.name, "tanggal_snapshot": c.snapshot_date, "sumber": c.config["sources"]}
+    st = c.stats or {}
+    pois = st.get("pois", {})
+    ringkasan = {
+        "luas_km2": st.get("boundary", {}).get("luas_kota_km2"),
+        "kecamatan": st.get("boundary", {}).get("kecamatan"),
+        "desa": st.get("boundary", {}).get("desa"),
+        "penduduk": st.get("population", {}).get("total_resmi"),
+        "sel_h3": st.get("scores", {}).get("sel_in_city"),
+        "poi_dipakai": (pois.get("overture_lolos_confidence", 0) + pois.get("osm_kategori", 0)
+                        - pois.get("osm_duplikat_dibuang", 0)) or None,
+        "poi_per_kategori": {k: v.get("overture", 0) + v.get("osm_tambahan", 0)
+                             for k, v in pois.get("per_kategori", {}).items()},
+        "pembangkit": pois.get("pembangkit", {}),
+        "panjang_jalan_km": st.get("roads", {}).get("panjang_jalan_km"),
+    }
+    return {"kota": c.name, "tanggal_snapshot": c.snapshot_date, "sumber": c.config["sources"],
+            "ringkasan": ringkasan}
 
 
 # ---------- F1: analisis titik ----------

@@ -7,6 +7,7 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 
 | Tanggal | PR / commit | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-20 | branch `v2` | Fase 3: frontend v2 (`web/`): analisis titik, peta panas, multi-cabang, `/tentang` | [spec v2 §5.11](docs/specs/v2-denpasar.md), [ADR 0009](docs/adr/0009-frontend-v2-ramping-di-web.md) |
 | 2026-12-20 | branch `v2` | Fase 2: model skor, muat ke PostGIS, API v2 (`api/`) | [spec v2 §5.4–5.10](docs/specs/v2-denpasar.md), [ADR 0008](docs/adr/0008-skema-db-dibangun-ulang-tanpa-alembic.md) |
 | 2026-12-20 | branch `v2` | Fase 1: pipeline data Denpasar (batas, populasi, POI, jalan, laporan) | [spec v2 §5.3](docs/specs/v2-denpasar.md), [ADR 0006](docs/adr/0006-sumber-data-v2.md) |
 | 2026-12-20 | branch `v2` | Dokumen v2: spec Denpasar, ADR 0001–0007, struktur dokumentasi | [spec v2](docs/specs/v2-denpasar.md), [ADR](docs/adr/README.md) |
@@ -24,6 +25,17 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 | 2025-08-31 | `eb59414` – `37b8af3` | Struktur proyek, skema spasial, data dummy, algoritma skor | [ADR 0002](docs/adr/0002-grid-h3-sebagai-unit-analisis.md), [ADR 0003](docs/adr/0003-skor-berbobot-dihitung-di-muka.md) |
 
 ## [Belum dirilis]
+
+### Ditambah (Fase 3)
+- **Frontend v2** di `web/` (Next.js 16, React 19, MapLibre 6, TanStack Query, Tailwind 4), ±1.100 baris:
+  - Analisis titik: klik peta → skor, label, kelengkapan data, rincian lima faktor, kompetitor terdekat, area tangkapan di peta. Titik dan kategori tersimpan di URL sehingga hasil bisa dibagikan.
+  - Peta panas: res 8 saat zoom jauh, res 9 saat zoom dekat, skor muncul saat kursor di atas sel, legenda, 10 area teratas yang bisa diklik.
+  - Multi-cabang: jumlah cabang dan jarak minimum, penanda bernomor, skor sebelum dan sesudah penalti berbagi pasar.
+  - Halaman `/tentang`: cara skor dihitung, bobot per kategori (dari API), keterbatasan, ringkasan data, sumber dan lisensi.
+  - Atribusi semua sumber data di pojok peta. Tata letak menyesuaikan layar sempit.
+- Peta dasar OpenFreeMap (tanpa kunci API).
+- API: `/cities` menambah `bbox`, `pusat`, serta `bobot` dan `pembangkit` per kategori; `/cities/{city}/sources` menambah `ringkasan`.
+- ADR 0009: frontend v2 ditulis ulang di `web/`, MapLibre langsung, peta dasar OpenFreeMap.
 
 ### Ditambah (Fase 2)
 - **Model skor** `pipeline/scoring.py`: lima faktor (populasi, kejenuhan, aktivitas, pembangkit, akses) di area tangkapan cincin H3, normalisasi persentil terhadap sel di dalam kota, label, kelengkapan data, dan multi-cabang greedy dengan penalti kanibalisasi. Fungsi yang sama dipakai pipeline dan API.

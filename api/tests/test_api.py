@@ -20,10 +20,14 @@ def test_health(client):
 def test_cities_lists_categories(client):
     uji = next(c for c in client.get("/api/v1/cities").json() if c["slug"] == "uji")
     assert {k["slug"] for k in uji["kategori"]} == {"kopi", "minimarket"}
+    w, s, e, n = uji["bbox"]
+    assert w < LON < e and s < LAT < n
+    assert w < uji["pusat"][0] < e and s < uji["pusat"][1] < n
 
 
 def test_sources(client):
-    assert client.get("/api/v1/cities/uji/sources").json()["sumber"][0]["lisensi"] == "CC0"
+    j = client.get("/api/v1/cities/uji/sources").json()
+    assert j["sumber"][0]["lisensi"] == "CC0" and "ringkasan" in j
     assert client.get("/api/v1/cities/tidak-ada/sources").status_code == 404
 
 

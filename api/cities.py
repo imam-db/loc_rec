@@ -26,6 +26,8 @@ class CityMeta:
     loaded_at: str
     config: dict
     stats: dict
+    bbox: list[float]
+    center: list[float]
 
     def category(self, slug: str) -> Category:
         c = self.config["categories"].get(slug)
@@ -40,17 +42,20 @@ class CityMeta:
         return self.config["scoring"]
 
 
+_COLUMNS = """slug, name, h3_res, display_res, snapshot_date::text, loaded_at::text, config, stats,
+               ARRAY[ST_XMin(boundary), ST_YMin(boundary), ST_XMax(boundary), ST_YMax(boundary)] AS bbox,
+               ARRAY[ST_X(ST_PointOnSurface(boundary)), ST_Y(ST_PointOnSurface(boundary))] AS center"""
+
+
 def get_city(conn: Connection, slug: str) -> CityMeta:
-    row = conn.execute(text("""SELECT slug, name, h3_res, display_res, snapshot_date::text, loaded_at::text,
-                                      config, stats FROM cities WHERE slug = :s"""), {"s": slug}).mappings().first()
+    row = conn.execute(text(f"SELECT {_COLUMNS} FROM cities WHERE slug = :s"), {"s": slug}).mappings().first()
     if row is None:
         raise HTTPException(404, f"Kota '{slug}' tidak ditemukan")
     return CityMeta(**row)
 
 
 def list_cities(conn: Connection) -> list[CityMeta]:
-    rows = conn.execute(text("""SELECT slug, name, h3_res, display_res, snapshot_date::text, loaded_at::text,
-                                       config, stats FROM cities ORDER BY name""")).mappings().all()
+    rows = conn.execute(text(f"SELECT {_COLUMNS} FROM cities ORDER BY name")).mappings().all()
     return [CityMeta(**r) for r in rows]
 
 
