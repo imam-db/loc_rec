@@ -47,6 +47,10 @@ class HexScoreData(BaseModel):
     geometry: Any = Field(..., description="GeoJSON geometry of the hexagon")
     pop_density: Optional[int] = Field(None, description="Population density")
     income_proxy: Optional[int] = Field(None, description="Income proxy value")
+    area_name: Optional[str] = Field(None, description="Human-readable area name")
+    competitor_count: Optional[int] = Field(None, description="Number of competitors in the area")
+    lat: float = Field(..., description="Latitude coordinate")
+    lon: float = Field(..., description="Longitude coordinate")
 
 
 class TopArea(BaseModel):
@@ -60,6 +64,8 @@ class TopArea(BaseModel):
     pop_density: Optional[int] = Field(None, description="Population density")
     income_proxy: Optional[int] = Field(None, description="Income proxy value")
     competitor_count: Optional[int] = Field(None, description="Number of competitors")
+    lat: float = Field(..., description="Latitude coordinate")
+    lon: float = Field(..., description="Longitude coordinate")
 
 
 class HeatmapMetadata(BaseModel):

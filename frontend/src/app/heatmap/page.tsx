@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useCallback } from "react"
 import { MainLayout } from "@/components/layout/main-layout"
 import { MapContainer } from "@/components/maps/map-container"
 import { HeatmapControls } from "@/components/maps/heatmap-controls"
@@ -12,6 +12,7 @@ import { HeatmapData, TopArea } from "@/types"
 export default function HeatmapPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('')
   const [hoveredHex, setHoveredHex] = useState<HeatmapData | null>(null)
+  const [flyToLocation, setFlyToLocation] = useState<{ lat: number; lon: number; zoom?: number } | null>(null)
 
   const {
     data: heatmapData,
@@ -30,14 +31,18 @@ export default function HeatmapPage() {
     enabled: !!selectedCategory,
   })
 
-  const handleAreaClick = (area: TopArea) => {
-    // Fly to the selected area - this will be handled by the map
-    console.log('Area clicked:', area)
-  }
+  const handleAreaClick = useCallback((area: TopArea) => {
+    // Fly to the selected area
+    setFlyToLocation({
+      lat: area.lat,
+      lon: area.lon,
+      zoom: 16
+    })
+  }, [])
 
-  const handleHeatmapHover = (hexData: HeatmapData | null) => {
+  const handleHeatmapHover = useCallback((hexData: HeatmapData | null) => {
     setHoveredHex(hexData)
-  }
+  }, [])
 
   return (
     <MainLayout showFooter={false}>
@@ -60,6 +65,7 @@ export default function HeatmapPage() {
                   heatmapOpacity={opacity}
                   heatmapVisible={isVisible}
                   onHeatmapHover={handleHeatmapHover}
+                  flyToLocation={flyToLocation}
                   className="h-full"
                 />
               </CardContent>

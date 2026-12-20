@@ -80,24 +80,50 @@ export interface ApiError {
     message: string
     timestamp: string
     path: string
+    details?: Record<string, any>
   }
 }
 
 // Helper function for handling API errors
 export const handleApiError = (error: AxiosError<ApiError>) => {
+  // Handle structured error response from backend
   if (error.response?.data?.error) {
-    return error.response.data.error.message
+    const errorData = error.response.data.error
+    
+    // For DATA_UNAVAILABLE errors, provide more user-friendly message
+    if (errorData.code === 'DATA_UNAVAILABLE') {
+      return 'Data tidak tersedia untuk area ini. Silakan pilih lokasi lain atau coba lagi nanti.'
+    }
+    
+    // For VALIDATION_ERROR, show validation details if available
+    if (errorData.code === 'VALIDATION_ERROR' && errorData.details?.validation_errors) {
+      const validationErrors = errorData.details.validation_errors
+      return `Input tidak valid: ${validationErrors.map((e: any) => e.message).join(', ')}`
+    }
+    
+    // Return the original error message from backend
+    return errorData.message
   }
   
+  // Handle network-related errors
   if (error.code === 'ECONNABORTED') {
-    return 'Request timeout. Please try again.'
+    return 'Request timeout. Silakan coba lagi.'
   }
   
   if (!error.response) {
-    return 'Network error. Please check your connection.'
+    return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.'
   }
   
-  return 'An unexpected error occurred. Please try again.'
+  // Handle HTTP status codes
+  if (error.response.status === 404) {
+    return 'Endpoint tidak ditemukan. Silakan hubungi administrator.'
+  }
+  
+  if (error.response.status === 500) {
+    return 'Terjadi kesalahan server. Silakan coba lagi nanti.'
+  }
+  
+  return 'Terjadi kesalahan yang tidak terduga. Silakan coba lagi.'
 }
 
 // Business category options

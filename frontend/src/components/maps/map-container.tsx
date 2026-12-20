@@ -17,6 +17,7 @@ interface MapContainerProps {
   heatmapOpacity?: number
   heatmapVisible?: boolean
   onHeatmapHover?: (hexData: HeatmapData | null) => void
+  flyToLocation?: { lat: number; lon: number; zoom?: number } | null
   mode?: 'single' | 'heatmap' | 'compare' | 'multi-branch'
   className?: string
   showSearch?: boolean
@@ -31,6 +32,7 @@ export function MapContainer({
   heatmapOpacity = 0.7,
   heatmapVisible = true,
   onHeatmapHover,
+  flyToLocation,
   mode = 'single',
   className,
   showSearch = true,
@@ -39,7 +41,7 @@ export function MapContainer({
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [currentMarkers, setCurrentMarkers] = useState<maplibregl.Marker[]>([])
+  const currentMarkersRef = useRef<maplibregl.Marker[]>([])
   const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(null)
 
   useEffect(() => {
@@ -146,8 +148,8 @@ export function MapContainer({
     if (!map.current) return
 
     // Remove existing markers
-    currentMarkers.forEach(marker => marker.remove())
-    setCurrentMarkers([])
+    currentMarkersRef.current.forEach(marker => marker.remove())
+    currentMarkersRef.current = []
 
     // Add new markers
     const newMarkers: maplibregl.Marker[] = []
@@ -183,11 +185,19 @@ export function MapContainer({
       newMarkers.push(marker)
     })
 
-    setCurrentMarkers(newMarkers)
+    currentMarkersRef.current = newMarkers
   }, [selectedLocations])
 
-  // Handle heatmap data - this is now handled by HeatmapLayer component
-  // Remove this useEffect as it's replaced by the HeatmapLayer component
+  // Handle fly to location
+  useEffect(() => {
+    if (!map.current || !flyToLocation) return
+
+    map.current.flyTo({
+      center: [flyToLocation.lon, flyToLocation.lat],
+      zoom: flyToLocation.zoom || 16,
+      duration: 1500
+    })
+  }, [flyToLocation])
 
   // Handle search location selection
   const handleSearchLocationSelect = (lat: number, lon: number, address: string) => {

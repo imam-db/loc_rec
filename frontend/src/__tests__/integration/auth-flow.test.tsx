@@ -280,7 +280,7 @@ describe('Authentication Flow', () => {
 
       render(
         <TestWrapper>
-          <div data-testid=\"auth-consumer\">
+          <div data-testid="auth-consumer">
             {/* This would be replaced with actual auth-consuming component */}
           </div>
         </TestWrapper>
@@ -332,7 +332,7 @@ describe('Authentication Flow', () => {
 
       render(
         <TestWrapper>
-          <div data-testid=\"protected-content\">
+          <div data-testid="protected-content">
             Protected Content
           </div>
         </TestWrapper>
@@ -357,7 +357,7 @@ describe('Authentication Flow', () => {
 
       render(
         <TestWrapper>
-          <div data-testid=\"protected-content\">
+          <div data-testid="protected-content">
             Protected Content
           </div>
         </TestWrapper>

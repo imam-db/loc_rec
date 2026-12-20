@@ -92,7 +92,7 @@ export function TopAreasList({
                 <div className="flex items-center space-x-2">
                   {index === 0 && <Star className="h-4 w-4 text-yellow-500 fill-current" />}
                   <span className="font-medium text-sm">
-                    #{index + 1} {area.name}
+                    #{index + 1} {area.area_name}
                   </span>
                 </div>
                 <Badge 

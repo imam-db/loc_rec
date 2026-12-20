@@ -28,12 +28,18 @@ export function useLocationScore(
   return useQuery({
     queryKey: lat && lon && category ? locationKeys.score(lat, lon, category) : [],
     queryFn: async (): Promise<LocationScore> => {
-      if (!lat || !lon || !category) throw new Error('Coordinates and category required')
+      if (!lat || !lon || !category) throw new Error('Koordinat dan kategori diperlukan')
       
-      const response = await api.get(endpoints.locations.score, {
-        params: { lat, lon, category }
-      })
-      return response.data
+      try {
+        const response = await api.get(endpoints.locations.score, {
+          params: { lat, lon, category }
+        })
+        return response.data
+      } catch (error) {
+        const axiosError = error as AxiosError<ApiError>
+        const errorMessage = handleApiError(axiosError)
+        throw new Error(errorMessage)
+      }
     },
     enabled: enabled && lat !== null && lon !== null && category !== null,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -45,10 +51,16 @@ export function useHeatmapData(city: string, category: BusinessCategory, enabled
   return useQuery({
     queryKey: locationKeys.heatmap(city, category),
     queryFn: async () => {
-      const response = await api.get(endpoints.locations.heatmap, {
-        params: { city, category }
-      })
-      return response.data
+      try {
+        const response = await api.get(endpoints.locations.heatmap, {
+          params: { city, category }
+        })
+        return response.data
+      } catch (error) {
+        const axiosError = error as AxiosError<ApiError>
+        const errorMessage = handleApiError(axiosError)
+        throw new Error(errorMessage)
+      }
     },
     enabled,
     staleTime: 10 * 60 * 1000, // 10 minutes
@@ -67,13 +79,19 @@ export function useCompareLocations() {
       locations: Array<{ lat: number; lon: number }>
       category: BusinessCategory
     }) => {
-      const response = await api.get(endpoints.locations.compare, {
-        params: {
-          locations: locations.map(loc => `${loc.lat},${loc.lon}`).join(';'),
-          category
-        }
-      })
-      return response.data
+      try {
+        const response = await api.get(endpoints.locations.compare, {
+          params: {
+            locations: locations.map(loc => `${loc.lat},${loc.lon}`).join(';'),
+            category
+          }
+        })
+        return response.data
+      } catch (error) {
+        const axiosError = error as AxiosError<ApiError>
+        const errorMessage = handleApiError(axiosError)
+        throw new Error(errorMessage)
+      }
     },
     onSuccess: (data, variables) => {
       // Cache individual location scores
@@ -85,49 +103,39 @@ export function useCompareLocations() {
           )
         }
       })
-    },
-    onError: (error: AxiosError<ApiError>) => {
-      console.error('Compare locations error:', handleApiError(error))
     }
   })
 }
 
-// Multi-branch optimization
-export function useMultiBranchOptimization() {
-  return useMutation({
-    mutationFn: async ({
-      branchCount,
-      category,
-      city = 'surabaya'
-    }: {
-      branchCount: number
-      category: BusinessCategory
-      city?: string
-    }) => {
-      const response = await api.post(endpoints.locations.multiBranch, {
-        branch_count: branchCount,
-        category,
-        city
-      })
-      return response.data
-    },
-    onError: (error: AxiosError<ApiError>) => {
-      console.error('Multi-branch optimization error:', handleApiError(error))
-    }
-  })
+// Prefetch location score
+export function usePrefetchLocationScore() {
+  const queryClient = useQueryClient()
+  
+  return (lat: number, lon: number, category: BusinessCategory) => {
+    queryClient.prefetchQuery({
+      queryKey: locationKeys.score(lat, lon, category),
+      queryFn: async (): Promise<LocationScore> => {
+        try {
+          const response = await api.get(endpoints.locations.score, {
+            params: { lat, lon, category }
+          })
+          return response.data
+        } catch (error) {
+          const axiosError = error as AxiosError<ApiError>
+          const errorMessage = handleApiError(axiosError)
+          throw new Error(errorMessage)
+        }
+      },
+      staleTime: 5 * 60 * 1000,
+    })
+  }
 }
 
-// Business suggestions
-export function useBusinessSuggestions() {
-  return useMutation({
-    mutationFn: async ({ budget }: { budget: number }) => {
-      const response = await api.get(endpoints.locations.suggest, {
-        params: { budget }
-      })
-      return response.data
-    },
-    onError: (error: AxiosError<ApiError>) => {
-      console.error('Business suggestions error:', handleApiError(error))
-    }
-  })
+// Invalidate location queries
+export function useInvalidateLocationQueries() {
+  const queryClient = useQueryClient()
+  
+  return () => {
+    queryClient.invalidateQueries({ queryKey: locationKeys.all })
+  }
 }

@@ -30,6 +30,10 @@ export interface HeatmapData {
   lat: number
   lon: number
   category: string
+  area_name?: string
+  pop_density?: number
+  competitor_count?: number
+  confidence?: number
 }
 
 export interface HeatmapResponse {
@@ -41,9 +45,15 @@ export interface HeatmapResponse {
 }
 
 export interface TopArea {
-  name: string
+  rank: number
+  h3_id: string
   score: number
+  confidence: number
+  area_name: string
   description: string
+  pop_density?: number
+  income_proxy?: number
+  competitor_count?: number
   lat: number
   lon: number
 }

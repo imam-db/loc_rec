@@ -199,7 +199,7 @@ export function NetworkQualityIndicator() {
 export function useNetworkAwareOperation() {
   const isOnline = useOnlineStatus()
 
-  const executeWhenOnline = async <T>(
+  const executeWhenOnline = async <T,>(
     operation: () => Promise<T>,
     offlineMessage = "Operasi ini memerlukan koneksi internet"
   ): Promise<T | null> => {

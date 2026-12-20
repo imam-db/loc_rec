@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useCallback } from "react"
 import maplibregl from "maplibre-gl"
 import { HeatmapData } from "@/types"
 
@@ -22,6 +22,110 @@ export function HeatmapLayer({
   const layerIdRef = useRef(`heatmap-${category}`)
   const sourceIdRef = useRef(`heatmap-source-${category}`)
   const hoveredHexIdRef = useRef<string | null>(null)
+  const dataRef = useRef<HeatmapData[]>(data)
+  const popupRef = useRef<maplibregl.Popup | null>(null)
+  
+  // Update data ref when data changes
+  useEffect(() => {
+    dataRef.current = data
+  }, [data])
+
+  // Stable event handlers
+  const handleMouseEnter = useCallback((e: maplibregl.MapMouseEvent) => {
+    if (!map) return
+    
+    const features = map.queryRenderedFeatures(e.point, {
+      layers: [`${layerIdRef.current}-circles`]
+    })
+    
+    if (!features.length) return
+    
+    const properties = features[0].properties
+    if (!properties) return
+
+    map.getCanvas().style.cursor = 'pointer'
+    hoveredHexIdRef.current = properties.h3_id
+
+    // Create popup with scroll prevention
+     popupRef.current = new maplibregl.Popup({
+       closeButton: false,
+       closeOnClick: false,
+       offset: 15,
+       className: 'heatmap-popup'
+     })
+       .setLngLat(e.lngLat)
+       .setHTML(`
+         <div class="p-3 min-w-[200px] pointer-events-auto" style="pointer-events: auto; user-select: none;">
+           <div class="flex items-center justify-between mb-2">
+             <span class="text-sm font-semibold">${properties.area_name || 'Area'}</span>
+             <span class="text-lg font-bold text-primary">${Math.round(properties.score)}</span>
+           </div>
+           <div class="text-xs text-gray-600 space-y-1">
+             <p><strong>Kategori:</strong> ${getCategoryLabel(properties.category)}</p>
+             <p><strong>Kepadatan:</strong> ${properties.pop_density ? Math.round(properties.pop_density).toLocaleString() + ' jiwa/km²' : 'N/A'}</p>
+             <p><strong>Kompetitor:</strong> ${properties.competitor_count || 0} bisnis</p>
+             ${properties.area_name ? `<p><strong>H3 ID:</strong> ${properties.h3_id}</p>` : ''}
+           </div>
+         </div>
+       `)
+       .addTo(map)
+
+    // Prevent scroll events on popup with stronger event prevention
+    const popupElement = popupRef.current.getElement()
+    if (popupElement) {
+      // Prevent all scroll-related events
+      const preventScrollEvents = (e: Event) => {
+        e.stopPropagation()
+        e.preventDefault()
+        return false
+      }
+      
+      // Add multiple event listeners for comprehensive scroll prevention
+      popupElement.addEventListener('wheel', preventScrollEvents, { passive: false, capture: true })
+      popupElement.addEventListener('mousewheel', preventScrollEvents, { passive: false, capture: true })
+      popupElement.addEventListener('DOMMouseScroll', preventScrollEvents, { passive: false, capture: true })
+      popupElement.addEventListener('touchmove', preventScrollEvents, { passive: false, capture: true })
+      popupElement.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: false, capture: true })
+      popupElement.addEventListener('touchend', (e) => e.stopPropagation(), { passive: false, capture: true })
+      
+      // Prevent keyboard scroll events
+      popupElement.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'PageUp' || e.key === 'PageDown' || e.key === 'Home' || e.key === 'End') {
+          e.stopPropagation()
+          e.preventDefault()
+        }
+      }, { passive: false, capture: true })
+      
+      // Set CSS to prevent any scrolling
+      popupElement.style.overflow = 'hidden'
+      popupElement.style.pointerEvents = 'auto'
+      popupElement.style.userSelect = 'none'
+    }
+
+    // Call hover callback
+    if (onHexHover) {
+      const hexData = dataRef.current.find(hex => hex.h3_id === properties.h3_id)
+      if (hexData) {
+        onHexHover(hexData)
+      }
+    }
+  }, [map, onHexHover])
+
+  const handleMouseLeave = useCallback(() => {
+     if (!map) return
+     
+     map.getCanvas().style.cursor = ''
+     hoveredHexIdRef.current = null
+
+     if (popupRef.current) {
+       popupRef.current.remove()
+       popupRef.current = null
+     }
+ 
+     if (onHexHover) {
+       onHexHover(null)
+     }
+   }, [map, onHexHover])
 
   useEffect(() => {
     if (!map || !data.length) return
@@ -169,75 +273,20 @@ export function HeatmapLayer({
     })
 
     // Add hover effects
-    let popup: maplibregl.Popup | null = null
-
-    const onMouseEnter = (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
-      if (!e.features || !e.features[0]) return
-
-      const feature = e.features[0]
-      const properties = feature.properties
-      
-      if (!properties) return
-
-      map.getCanvas().style.cursor = 'pointer'
-      hoveredHexIdRef.current = properties.h3_id
-
-      // Create popup
-      popup = new maplibregl.Popup({
-        closeButton: false,
-        closeOnClick: false,
-        offset: 15
-      })
-        .setLngLat(e.lngLat)
-        .setHTML(`
-          <div class="p-3 min-w-[180px]">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-sm font-semibold">Skor Prospek</span>
-              <span class="text-lg font-bold text-primary">${Math.round(properties.score)}</span>
-            </div>
-            <div class="text-xs text-gray-600">
-              <p><strong>Kategori:</strong> ${getCategoryLabel(properties.category)}</p>
-              <p><strong>H3 ID:</strong> ${properties.h3_id}</p>
-            </div>
-          </div>
-        `)
-        .addTo(map)
-
-      // Call hover callback
-      if (onHexHover) {
-        const hexData = data.find(hex => hex.h3_id === properties.h3_id)
-        if (hexData) {
-          onHexHover(hexData)
-        }
-      }
-    }
-
-    const onMouseLeave = () => {
-      map.getCanvas().style.cursor = ''
-      hoveredHexIdRef.current = null
-
-      if (popup) {
-        popup.remove()
-        popup = null
-      }
-
-      if (onHexHover) {
-        onHexHover(null)
-      }
-    }
 
     // Add event listeners
-    map.on('mouseenter', circleLayerId, onMouseEnter)
-    map.on('mouseleave', circleLayerId, onMouseLeave)
+    map.on('mouseenter', circleLayerId, handleMouseEnter)
+    map.on('mouseleave', circleLayerId, handleMouseLeave)
 
     // Cleanup function
-    return () => {
-      if (popup) {
-        popup.remove()
-      }
-      
-      map.off('mouseenter', circleLayerId, onMouseEnter)
-      map.off('mouseleave', circleLayerId, onMouseLeave)
+     return () => {
+       if (popupRef.current) {
+         popupRef.current.remove()
+         popupRef.current = null
+       }
+       
+       map.off('mouseenter', circleLayerId, handleMouseEnter)
+       map.off('mouseleave', circleLayerId, handleMouseLeave)
 
       if (map.getLayer(circleLayerId)) {
         map.removeLayer(circleLayerId)
@@ -249,7 +298,7 @@ export function HeatmapLayer({
         map.removeSource(sourceId)
       }
     }
-  }, [map, data, category, opacity, onHexHover])
+  }, [map, data, category, opacity, handleMouseEnter, handleMouseLeave])
 
   // Update opacity when it changes
   useEffect(() => {

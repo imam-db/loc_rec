@@ -18,6 +18,7 @@ class GeoHexFeature(Base):
 
     h3_id = Column(Text, primary_key=True, comment="H3 hexagon ID at resolution 8")
     city = Column(Text, nullable=False, index=True, comment="City name (e.g., 'surabaya')")
+    area_name = Column(Text, nullable=True, comment="Human-readable area name (e.g., 'Ketintang', 'Gubeng')")
     geom = Column(
         Geometry('POLYGON', srid=4326), 
         nullable=False,

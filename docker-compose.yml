@@ -1,0 +1,118 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database with PostGIS
+  postgres:
+    image: postgis/postgis:15-3.3
+    container_name: loc_rec_postgres
+    environment:
+      POSTGRES_DB: location_intelligence
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d location_intelligence"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - loc_rec_network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: loc_rec_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - loc_rec_network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: loc_rec_backend
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/location_intelligence
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=production
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - loc_rec_network
+    restart: unless-stopped
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: loc_rec_frontend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - loc_rec_network
+    restart: unless-stopped
+
+  # Data Migration Service (runs once)
+  migration:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: loc_rec_migration
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/location_intelligence
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: [
+      "sh", "-c", 
+      "echo 'Waiting for database...' && sleep 10 && python migrations/001_realistic_data_migration.py && echo 'Migration completed'"
+    ]
+    networks:
+      - loc_rec_network
+    restart: "no"  # Run only once
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  loc_rec_network:
+    driver: bridge

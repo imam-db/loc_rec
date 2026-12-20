@@ -8,37 +8,67 @@ import { TopArea } from "@/types"
 // Mock data for testing
 const mockTopAreas: TopArea[] = [
   {
-    name: "Tunjungan Plaza Area",
+    rank: 1,
+    h3_id: "8a1fb46622dffff",
     score: 92,
+    confidence: 0.95,
+    area_name: "Tunjungan Plaza Area",
     description: "Area komersial dengan traffic tinggi dan daya beli masyarakat yang baik",
+    pop_density: 12000,
+    income_proxy: 8000000,
+    competitor_count: 5,
     lat: -7.2575,
     lon: 112.7521
   },
   {
-    name: "Pakuwon Mall Area", 
+    rank: 2,
+    h3_id: "8a1fb46622e7fff",
     score: 88,
+    confidence: 0.92,
+    area_name: "Pakuwon Mall Area",
     description: "Kawasan bisnis modern dengan akses transportasi yang mudah",
+    pop_density: 10500,
+    income_proxy: 7200000,
+    competitor_count: 4,
     lat: -7.2892,
     lon: 112.7801
   },
   {
-    name: "Surabaya Town Square",
+    rank: 3,
+    h3_id: "8a1fb46622effff",
     score: 85,
+    confidence: 0.88,
+    area_name: "Surabaya Town Square",
     description: "Pusat perbelanjaan populer dengan target market yang sesuai",
+    pop_density: 9800,
+    income_proxy: 6500000,
+    competitor_count: 3,
     lat: -7.2819,
     lon: 112.7956
   },
   {
-    name: "Galaxy Mall Area",
+    rank: 4,
+    h3_id: "8a1fb46622f7fff",
     score: 82,
+    confidence: 0.85,
+    area_name: "Galaxy Mall Area",
     description: "Area strategis dengan kompetisi yang moderat",
+    pop_density: 8500,
+    income_proxy: 5800000,
+    competitor_count: 2,
     lat: -7.2456,
     lon: 112.7378
   },
   {
-    name: "Ciputra World Area",
+    rank: 5,
+    h3_id: "8a1fb46623dffff",
     score: 79,
+    confidence: 0.82,
+    area_name: "Ciputra World Area",
     description: "Lokasi premium dengan potensi pertumbuhan yang baik",
+    pop_density: 7800,
+    income_proxy: 5200000,
+    competitor_count: 2,
     lat: -7.2711,
     lon: 112.7234
   }
@@ -52,7 +82,7 @@ export default function TestHeatmapPage() {
 
   const handleAreaClick = (area: TopArea) => {
     console.log('Area clicked:', area)
-    alert(`Clicked on ${area.name} with score ${area.score}`)
+    alert(`Clicked on ${area.area_name} with score ${area.score}`)
   }
 
   const handleRefresh = () => {

@@ -35,7 +35,6 @@ async def location_intelligence_exception_handler(
             "method": request.method,
             "details": exc.details
         },
-        endpoint=str(request.url.path),
         correlation_id=correlation_id
     )
     
@@ -148,7 +147,6 @@ async def sqlalchemy_exception_handler(
             "method": request.method,
             "exception_type": type(exc).__name__
         },
-        endpoint=str(request.url.path),
         correlation_id=correlation_id
     )
     
@@ -189,7 +187,6 @@ async def general_exception_handler(
             "method": request.method,
             "exception_type": type(exc).__name__
         },
-        endpoint=str(request.url.path),
         correlation_id=correlation_id
     )
     
