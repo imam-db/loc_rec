@@ -7,6 +7,7 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 
 | Tanggal | PR / commit | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-20 | branch `v2` | Fase 1: pipeline data Denpasar (batas, populasi, POI, jalan, laporan) | [spec v2 §5.3](docs/specs/v2-denpasar.md), [ADR 0006](docs/adr/0006-sumber-data-v2.md) |
 | 2026-12-20 | branch `v2` | Dokumen v2: spec Denpasar, ADR 0001–0007, struktur dokumentasi | [spec v2](docs/specs/v2-denpasar.md), [ADR](docs/adr/README.md) |
 | 2026-12-20 | `914322c` (tag `v1-final`) | Penutup v1: pekerjaan heatmap terakhir dirapikan, skrip sementara dipindah ke `backend/scripts/dev/` | [ADR 0004](docs/adr/0004-v2-ramping-untuk-portofolio.md) |
 | 2025-09-11 | `4153f02` | Sistem monitoring dan logging | — |
@@ -24,6 +25,19 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 ## [Belum dirilis]
 
 ### Ditambah
+- **Pipeline data v2** (`pipeline/`, `python -m pipeline run --city <slug>`), dengan konfigurasi kota di `config/cities/denpasar.yaml`:
+  - `boundary`: batas kota, 4 kecamatan, dan 42 desa dari OSM.
+  - `population`: raster WorldPop 100 m dikalibrasi per piksel ke data Disdukcapil per desa, dengan "wilayah sisa" untuk desa tanpa poligon (Serangan), lalu dijumlahkan per sel H3 res 9.
+  - `pois`: Overture Places (confidence ≥ 0,7) ditambah POI OSM. Deduplikasi dua tingkat: 30 m dengan nama mirip, 100 m dengan nama hampir sama persis.
+  - `roads`: panjang jalan berbobot per sel dan jarak ke jalan utama.
+  - `report`: `data/<kota>/laporan.md` berisi jumlah per sumber dan kategori, tabel kalibrasi per desa, serta lisensi dan atribusi.
+- 30 tes unit pipeline (`python -m pytest pipeline/tests`): validasi konfigurasi, kalibrasi populasi, klasifikasi dan deduplikasi POI, perakitan poligon OSM, dan panjang jalan per sel.
+- `pipeline/README.md` dan `pipeline/requirements.txt`.
+
+### Diubah
+- Spec v2: status Disetujui. Kategori `laundry` dipetakan ke `laundry_service` di Overture. Kalibrasi populasi dilakukan per piksel, bukan per hexagon. Jumlah sel Denpasar 1.535. Pertanyaan terbuka 1 dan 2 terjawab.
+- ADR 0006 menjadi Diterima, dengan hasil verifikasi lisensi dan temuan data (WorldPop 59% di atas Disdukcapil, Serangan tanpa poligon OSM).
+- `.gitignore`: `data/`, `__pycache__/`, `.pytest_cache/`.
 - Spesifikasi v2 ramping untuk Denpasar: [docs/specs/v2-denpasar.md](docs/specs/v2-denpasar.md).
 - ADR 0001–0003, yang mencatat ulang keputusan v1 (stack, grid H3, skor berbobot yang dihitung di muka).
 - ADR 0004–0007 untuk v2: bangun ulang sebagai portofolio, Denpasar dan kota sebagai konfigurasi, sumber data, serta tanpa login/langganan/Redis.

@@ -30,6 +30,6 @@ Semua perubahan didokumentasikan **di repo**, dalam Bahasa Indonesia. Peta lengk
 
 - Kota adalah konfigurasi (`config/cities/<slug>.yaml`). Jangan menulis nama kota langsung di kode aplikasi ([ADR 0005](docs/adr/0005-denpasar-dan-kota-sebagai-konfigurasi.md)).
 - Jangan memakai data karangan untuk faktor skor. Faktor tanpa sumber nyata dihapus, bukan diisi dummy ([ADR 0006](docs/adr/0006-sumber-data-v2.md)).
-- Data mentah dan hasil antara pipeline disimpan di `data/` dan tidak di-commit.
+- Data mentah dan hasil antara pipeline disimpan di `data/` dan tidak di-commit. Pipeline: `python -m pipeline run --city denpasar`, tes: `python -m pytest pipeline/tests` (lihat [pipeline/README.md](pipeline/README.md)).
 - Atribusi sumber data (OSM, Overture, WorldPop, Disdukcapil) wajib tampil di aplikasi dan README.
 - Tidak ada login, langganan, atau Redis di v2 ([ADR 0007](docs/adr/0007-tanpa-auth-langganan-redis-di-v2.md)).

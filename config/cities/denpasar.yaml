@@ -1,0 +1,95 @@
+# Konfigurasi kota untuk pipeline v2. Lihat docs/specs/v2-denpasar.md §4 dan §5.3.
+# Semua nama kota, sumber, dan pemetaan kategori ada di sini, bukan di kode (ADR 0005).
+
+slug: denpasar
+name: Kota Denpasar
+
+osm:
+  # Relasi batas kota: boundary=administrative dengan nama dan admin_level ini.
+  city_name: Denpasar
+  city_admin_level: 5
+  district_admin_level: 6   # kecamatan
+  village_admin_level: 7    # desa/kelurahan
+
+h3:
+  res: 9          # unit analisis utama (±0,105 km² per sel)
+  display_res: 8  # agregasi untuk tampilan zoom jauh
+
+population:
+  # Raster WorldPop 100 m, sudah disesuaikan ke estimasi PBB. Hanya jendela di sekitar kota yang dibaca.
+  raster_url: https://data.worldpop.org/GIS/Population/Global_2000_2020_Constrained/2020/BSGM/IDN/idn_ppp_2020_UNadj_constrained.tif
+  raster_label: WorldPop 2020 constrained, UN-adjusted (100 m)
+  # Total per desa/kelurahan untuk kalibrasi.
+  admin_totals:
+    label: Disdukcapil Kota Denpasar, Jumlah Penduduk 2024 Semester 2 per Desa/Kelurahan
+    url: https://dota.denpasarkota.go.id/files/downloaddata/Export_Data_1739417886.json
+    page: https://dota.denpasarkota.go.id/?data_id=1739417886&domain=dota.denpasarkota.go.id&language=id&page=Data-List-Denpasar-Detail
+    name_field: WILAYAH
+    value_field: JML
+    # Baris agregat yang bukan desa (kecamatan dikenali otomatis dari batas OSM).
+    city_total_row: KOTA DENPASAR
+    license: >-
+      Disdukcapil Kota Denpasar via Denpasar Open Data. Lisensi tidak tercantum di portal;
+      data agregat publik berstatus terbuka, dipakai dengan atribusi (ADR 0006)
+
+pois:
+  overture_release: 2026-12-16.0
+  min_confidence: 0.7
+  # POI OSM dibuang bila ada POI Overture berkategori sama dalam radius ini (meter)
+  # dan namanya mirip (atau salah satu tidak bernama).
+  dedupe_radius_m: 30
+  dedupe_name_similarity: 0.6
+  # Nama hampir sama persis dianggap tempat yang sama sampai radius ini (posisi titik sering bergeser).
+  # Catatan: gerai bermerek (Indomaret, Alfamart, Circle K) di OSM dan Overture rata-rata berjarak ±1 km,
+  # jadi memang gerai berbeda; kedua sumber saling melengkapi.
+  dedupe_same_name_radius_m: 100
+  dedupe_same_name_similarity: 0.9
+
+# Kategori usaha yang dinilai. data_quality: normal | diduga_kurang (lihat spec §5.5).
+categories:
+  kopi:
+    label: Kedai kopi / kafe
+    overture: [coffee_shop, cafe]
+    osm: ["amenity=cafe"]
+    data_quality: normal
+  rumah_makan:
+    label: Rumah makan
+    overture: [restaurant, casual_eatery]
+    osm: ["amenity=restaurant"]
+    data_quality: normal
+  minimarket:
+    label: Minimarket
+    overture: [convenience_store]
+    osm: ["shop=convenience"]
+    # Jumlah Indomaret/Alfamart di OSM dan Overture sama-sama rendah (±40 dan ±30).
+    # Bisa kurang hitung, bisa juga akibat pembatasan ritel modern di Bali. Belum divalidasi.
+    data_quality: diduga_kurang
+  laundry:
+    label: Laundry
+    overture: [laundry_service]
+    osm: ["shop=laundry", "shop=dry_cleaning"]
+    data_quality: normal
+
+# Pembangkit keramaian (faktor "pembangkit" di spec §5.4). Hanya dari Overture.
+demand_generators:
+  pendidikan: [education, place_of_learning, elementary_school, middle_school, high_school, college_university, specialty_school, preschool, campus_building, educational_service, tutoring_service]
+  kantor: [government_office, corporate_or_business_office, bank_or_credit_union, financial_service, community_and_government, police_station]
+  penginapan: [hotel, lodging, private_lodging, resort, bed_and_breakfast]
+  kesehatan: [hospital, health_care, dental_clinic, outpatient_care_facility, diagnostics_imaging_or_lab_service, medical_service]
+  belanja_wisata: [shopping_mall, department_store, farmers_market, historic_site, park, beach, museum, art_gallery, movie_theater, amusement_park, stadium_arena]
+
+roads:
+  # Bobot per kelas jalan untuk skor akses (panjang jalan berbobot per sel).
+  weights:
+    trunk: 3.0
+    primary: 3.0
+    secondary: 2.5
+    tertiary: 2.0
+    unclassified: 1.2
+    residential: 1.0
+    living_street: 0.8
+    service: 0.5
+  # Kelas yang dihitung sebagai "jalan utama" untuk jarak ke jalan utama.
+  major: [trunk, primary, secondary]
+  # Proyeksi metrik untuk menghitung panjang dan jarak (UTM 50S untuk Bali).
+  metric_crs: EPSG:32750

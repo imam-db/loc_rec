@@ -1,0 +1,15 @@
+# Pipeline data v2 (Python 3.12). Versi minimum yang sudah diuji.
+duckdb>=2.0
+geopandas>=1.0
+h3>=4.1
+numpy>=2.0
+pandas>=2.2
+pyarrow>=17
+pyproj>=3.6
+pyyaml>=6.0
+rasterio>=1.4
+requests>=2.32
+shapely>=2.0
+
+# Tes
+pytest>=8

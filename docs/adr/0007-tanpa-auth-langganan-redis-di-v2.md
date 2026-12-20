@@ -11,7 +11,7 @@
 v1 punya pendaftaran, login JWT, paket langganan dengan kuota, admin panel, monitoring, error tracking, dan cache Redis. Untuk portofolio:
 - Pengunjung demo tidak mau mendaftar hanya untuk mencoba.
 - Fitur akun dan langganan menambah banyak kode, tes, dan permukaan keamanan, tanpa menunjukkan inti proyek (analisis geospasial).
-- Data v2 kecil (±1.200 hexagon × 4 kategori) dan sudah dihitung di muka, jadi tidak butuh cache terpisah.
+- Data v2 kecil (±1.500 hexagon × 4 kategori) dan sudah dihitung di muka, jadi tidak butuh cache terpisah.
 
 ## Keputusan
 

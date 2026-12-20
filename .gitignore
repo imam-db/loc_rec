@@ -29,3 +29,7 @@ logs/
 # Temporary files
 *.tmp
 *.temp
+# Data pipeline (unduhan dan hasil antara)
+/data/
+.pytest_cache/
+__pycache__/

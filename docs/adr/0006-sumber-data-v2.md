@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Diusulkan. Menjadi Diterima setelah lisensi diverifikasi di Fase 1 |
+| Status | Diterima (lisensi diverifikasi di Fase 1, 2026-12-20) |
 | Tanggal | 2026-12-20 |
 | Terkait | [spec v2 §4 dan §5.3](../specs/v2-denpasar.md), [docs/data_strategy.md](../data_strategy.md) |
 
@@ -47,9 +47,12 @@ Setiap snapshot data dicatat tanggalnya. Atribusi dan lisensi tiap sumber ditamp
 
 - **Minimarket kemungkinan kurang hitung di kedua sumber.** Kategori ini diberi tanda kelengkapan data rendah sampai divalidasi (spec §6.1).
 - Model skor kehilangan faktor pendapatan. Ini ditulis terang-terangan sebagai keterbatasan.
-- **Lisensi perlu diverifikasi di awal Fase 1, sebelum dibangun di atasnya:**
-  - Overture Places diduga CDLA-Permissive-2.0, dengan syarat atribusi per sumber.
-  - OSM berlisensi ODbL, wajib atribusi, dan data turunannya bisa terkena syarat share-alike.
-  - Lisensi data Disdukcapil di portal belum diketahui.
-  - WorldPop berlisensi CC BY 4.0.
-- Bila salah satu lisensi tidak cocok, ADR ini ditolak atau diganti dengan ADR baru.
+- **Hasil verifikasi lisensi (Fase 1):**
+  - Overture Places: CDLA-Permissive-2.0, kecuali tempat bersumber Foursquare yang berlisensi Apache-2.0. Tidak memuat data OSM, jadi tidak ada kewajiban share-alike. Atribusi per sumber ditulis di laporan data.
+  - OSM: ODbL, wajib atribusi. Tabel turunan per sel yang memakai data OSM diperlakukan sebagai *derived database*. Bila nanti diterbitkan sebagai dataset, berlaku syarat share-alike; menampilkannya di aplikasi cukup dengan atribusi.
+  - Disdukcapil: lisensi tidak tercantum di portal Denpasar Open Data. Data berstatus terbuka dan berupa statistik agregat (tanpa data pribadi), jadi dipakai dengan atribusi. Bila nanti ada keberatan, total per kecamatan dari BPS bisa menjadi pengganti.
+  - WorldPop: CC BY 4.0, wajib atribusi.
+- **Temuan data Fase 1:**
+  - WorldPop mentah menghitung ±1,07 juta jiwa di dalam batas kota, 59% di atas data Disdukcapil (673.270). Dugaannya: Disdukcapil hanya mencatat penduduk terdaftar, sementara banyak pendatang tinggal di Denpasar tanpa KTP Denpasar. Model memakai total Disdukcapil; perbedaan ini ditulis sebagai keterbatasan.
+  - Desa Serangan tidak punya poligon di OSM. Populasinya masuk "wilayah sisa" yang dikalibrasi terpisah.
+  - Server WorldPop tidak mendukung *range request*, jadi raster nasional (51 MB) diunduh utuh, dipotong, lalu dihapus.

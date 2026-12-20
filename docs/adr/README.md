@@ -14,7 +14,7 @@ Aturan:
 | [0003](0003-skor-berbobot-dihitung-di-muka.md) | Skor lokasi berbobot per kategori, dihitung di muka | Diterima | 2025-08-31 |
 | [0004](0004-v2-ramping-untuk-portofolio.md) | Bangun ulang sebagai v2 yang ramping untuk portofolio | Diterima | 2026-12-20 |
 | [0005](0005-denpasar-dan-kota-sebagai-konfigurasi.md) | Denpasar sebagai kota demo, kota sebagai konfigurasi | Diterima | 2026-12-20 |
-| [0006](0006-sumber-data-v2.md) | Sumber data v2: Overture, OSM, WorldPop, Disdukcapil | Diusulkan | 2026-12-20 |
+| [0006](0006-sumber-data-v2.md) | Sumber data v2: Overture, OSM, WorldPop, Disdukcapil | Diterima | 2026-12-20 |
 | [0007](0007-tanpa-auth-langganan-redis-di-v2.md) | v2 tanpa login, langganan, dan Redis | Diusulkan | 2026-12-20 |
 
 ADR 0001–0003 adalah keputusan v1 yang baru ditulis pada 2026-12-20. Tanggalnya mengikuti commit asal keputusan tersebut.

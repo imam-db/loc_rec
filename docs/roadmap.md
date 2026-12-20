@@ -6,8 +6,8 @@ Arah saat ini: **v2 ramping untuk portofolio, kota demo Denpasar** ([ADR 0004](a
 
 | Fase | Isi | Status |
 | --- | --- | --- |
-| 0. Dokumen | Spec v2, ADR 0001–0007, CHANGELOG, roadmap | Draf ditulis 2026-12-20, menunggu persetujuan |
-| 1. Pipeline data | Batas wilayah, populasi (WorldPop + Disdukcapil), POI (Overture + OSM), jalan; verifikasi lisensi dan kategori | Belum mulai |
+| 0. Dokumen | Spec v2, ADR 0001–0007, CHANGELOG, roadmap | Selesai 2026-12-20 |
+| 1. Pipeline data | Batas wilayah, populasi (WorldPop + Disdukcapil), POI (Overture + OSM), jalan; verifikasi lisensi dan kategori | Selesai 2026-12-20 ([pipeline/](../pipeline/README.md)) |
 | 2. Skor dan API | Model skor (spec §5.4), endpoint (spec §5.8) | Belum mulai |
 | 3. Frontend | Analisis titik, heatmap + area teratas, multi-cabang, halaman `/tentang` | Belum mulai |
 | 4. Tes dan CI | Tes unit, API, frontend, E2E; CI hijau | Belum mulai |

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Draf, menunggu persetujuan |
+| Status | Disetujui (Fase 1 selesai 2026-12-20) |
 | Tanggal | 2026-12-20 |
 | Keputusan terkait | [ADR 0004](../adr/0004-v2-ramping-untuk-portofolio.md), [ADR 0005](../adr/0005-denpasar-dan-kota-sebagai-konfigurasi.md), [ADR 0006](../adr/0006-sumber-data-v2.md), [ADR 0007](../adr/0007-tanpa-auth-langganan-redis-di-v2.md) |
 | Menggantikan | Spec v1 di `.kiro/specs/location-intelligence-mvp/` (tetap disimpan sebagai arsip) |
@@ -79,12 +79,12 @@ Rincian sumber dan alasannya ada di [ADR 0006](../adr/0006-sumber-data-v2.md). H
 
 Empat kategori. Pemetaannya ke `basic_category` Overture dan tag OSM disimpan di file konfigurasi, bukan di kode.
 
-| Kategori | Overture `basic_category` (awal) | OSM | Catatan |
+| Kategori | Overture `basic_category` | OSM | Hasil pipeline (Overture conf ≥ 0,7 + OSM tambahan) |
 | --- | --- | --- | --- |
-| `kopi` | `coffee_shop`, `cafe` | `amenity=cafe` | 855 tempat (conf ≥ 0,7) |
-| `rumah_makan` | `restaurant`, `casual_eatery` | `amenity=restaurant` | 3.081 tempat (conf ≥ 0,7) |
-| `minimarket` | `convenience_store` | `shop=convenience` | **Diduga kurang hitung.** Wajib divalidasi di Fase 1 |
-| `laundry` | belum ditemukan, perlu dicari | `shop=laundry`, `shop=dry_cleaning` | Pemetaan diverifikasi di Fase 1. Ganti kategori bila datanya tidak memadai |
+| `kopi` | `coffee_shop`, `cafe` | `amenity=cafe` | 855 + 95 = 950 |
+| `rumah_makan` | `restaurant`, `casual_eatery` | `amenity=restaurant` | 3.081 + 365 = 3.446 |
+| `minimarket` | `convenience_store` | `shop=convenience` | 216 + 195 = 411. **Tetap ditandai diduga kurang hitung:** gerai bermerek di OSM dan Overture rata-rata berjarak ±1 km (gerai berbeda), jadi masing-masing sumber kurang hitung. Belum ada angka resmi per kota; validasi lapangan di Fase 5 (§6.1) |
+| `laundry` | `laundry_service` | `shop=laundry`, `shop=dry_cleaning` | 134 + 18 = 152. Kategori dipertahankan |
 
 ## 5. Desain
 
@@ -101,7 +101,7 @@ data publik ──► pipeline (Python, offline) ──► PostGIS ──► Fas
 - **Frontend** memakai Next.js (App Router), MapLibre, dan TanStack Query. Halaman: `/` (peta dengan 3 mode), `/tentang` (metodologi dan sumber data).
 
 ### 5.2 Unit spasial
-- **H3 resolusi 9** (rata-rata ±0,105 km², jarak antar pusat ±300 m) sebagai unit utama. Denpasar menjadi ±1.200 hexagon.
+- **H3 resolusi 9** (rata-rata ±0,105 km², jarak antar pusat ±300 m) sebagai unit utama. Denpasar menjadi 1.535 hexagon (semua sel yang menyentuh batas kota).
 - Resolusi 8 hanya untuk tampilan zoom jauh (agregasi dari res 9).
 - Memakai pustaka `h3` versi 4.x. v1 memakai 3.7.7 yang API-nya berbeda.
 
@@ -111,13 +111,14 @@ Perintah: `python -m pipeline run --city denpasar`. Setiap tahap bisa diulang da
 
 1. **Batas wilayah:** ambil batas kota dan desa dari OSM. Simpan sebagai GeoParquet.
 2. **Populasi:**
-   1. Potong raster WorldPop dengan batas kota.
-   2. Jumlahkan nilai sel per hexagon res 9.
-   3. Kalibrasi: untuk tiap desa, kalikan hexagon di dalamnya dengan `populasi_disdukcapil / populasi_worldpop`. Hexagon yang memotong batas desa dibagi menurut luas.
+   1. Ambil piksel raster WorldPop (100 m) yang pusatnya di dalam batas kota.
+   2. Kalibrasi **per piksel**: tiap piksel dikali `populasi_disdukcapil / populasi_worldpop` desanya. Karena kalibrasi dilakukan sebelum agregasi, hexagon yang memotong batas desa tidak perlu dibagi menurut luas.
+   3. Desa tanpa poligon OSM (Denpasar: Serangan) dan piksel di luar poligon desa digabung sebagai **wilayah sisa**, yang diskalakan ke `total kota − total desa terpetakan`.
+   4. Jumlahkan piksel terkalibrasi per hexagon res 9.
 3. **POI:**
    1. Unduh Overture Places untuk bbox kota, potong dengan batas kota, saring confidence ≥ 0,7.
    2. Ambil POI OSM untuk tag yang dipetakan.
-   3. Deduplikasi: POI OSM dibuang bila ada POI Overture berkategori sama dalam radius 30 m dengan nama mirip.
+   3. Deduplikasi: POI OSM dibuang bila ada POI Overture berkategori sama dalam radius 30 m dengan nama mirip (atau tanpa nama), atau dalam radius 100 m dengan nama hampir sama persis (≥ 0,9).
    4. Petakan ke kategori v2 sesuai konfigurasi. POI di luar pemetaan tetap disimpan sebagai `lainnya` untuk faktor aktivitas.
 4. **Jalan:** ambil jalan OSM, hitung panjang jalan per hexagon dengan bobot per kelas jalan, dan jarak ke jalan `primary`/`secondary` terdekat.
 5. **Fitur dan skor:** hitung faktor per (hexagon, kategori) lalu skornya (5.4). Tulis ke PostGIS.
@@ -243,12 +244,12 @@ Cara kerja di git: v2 dibangun di branch `v2`. Commit terakhir v1 di `main` dibe
 | POI minimarket kurang hitung | Skor minimarket menyesatkan | Indikator kelengkapan "Rendah", catatan di UI, validasi 6.1 |
 | Lisensi Overture/Disdukcapil tidak cocok untuk tampilan publik | Harus ganti sumber | Diverifikasi di awal Fase 1, sebelum membangun di atasnya |
 | WorldPop berbasis 2020 | Sebaran populasi agak usang | Kalibrasi ke data Disdukcapil 2024. Pakai R2025A bila tersedia |
-| Paket gratis hosting berubah atau terlalu kecil untuk PostGIS | Demo mati | Data cukup kecil (±1.200 hexagon × 4 kategori). Pilihan hosting diputuskan di ADR terpisah saat Fase 5 |
+| Paket gratis hosting berubah atau terlalu kecil untuk PostGIS | Demo mati | Data cukup kecil (±1.500 hexagon × 4 kategori). Pilihan hosting diputuskan di ADR terpisah saat Fase 5 |
 | Bobot skor terkesan asal | Kredibilitas portofolio | Bobot di konfigurasi, faktor ditampilkan transparan, keterbatasan ditulis jujur |
 
 ## 9. Pertanyaan terbuka
 
-1. Lisensi pasti Overture Places dan data Disdukcapil untuk ditampilkan publik.
-2. Kategori `laundry`: ada di data atau perlu diganti (mis. rental motor, yang relevan untuk Bali)?
+1. ~~Lisensi Overture Places dan Disdukcapil.~~ **Terjawab di Fase 1** (ADR 0006): Overture CDLA-Permissive-2.0 / Apache-2.0, tanpa share-alike. Lisensi data Disdukcapil tidak tercantum di portal, jadi dipakai sebagai data agregat publik dengan atribusi.
+2. ~~Kategori `laundry`.~~ **Terjawab di Fase 1:** ada di Overture sebagai `laundry_service`. Kategori dipertahankan.
 3. Hosting demo (frontend, API, PostGIS): diputuskan di Fase 5.
 4. Rekomendasi jenis usaha (ditunda): masuk v2.1 atau tidak sama sekali?
