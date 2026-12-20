@@ -4,3 +4,5 @@ next-env.d.ts
 *.tsbuildinfo
 .env*.local
 public/maplibre/
+playwright-report/
+test-results/

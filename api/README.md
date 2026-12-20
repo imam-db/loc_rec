@@ -40,7 +40,7 @@ Skor bersifat **relatif di dalam kota** (persentil), bukan prediksi omzet.
 
 ## Tes
 
-Tes memakai kota sintetis `uji` di database khusus tes (nama database harus memuat `test`). Tanpa `TEST_DATABASE_URL`, tes API dilewati.
+Tes memakai kota sintetis `uji` ([tests/fixture_city.py](tests/fixture_city.py)) di database khusus tes (nama database harus memuat `test`). Tanpa `TEST_DATABASE_URL`, tes API dilewati. Kota yang sama dipakai E2E frontend: `python -m api.tests.fixture_city <url>`.
 
 ```bash
 export TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/locintel_test

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Disetujui (Fase 1–3 selesai 2026-12-20) |
+| Status | Disetujui (Fase 1–4 selesai 2026-12-20) |
 | Tanggal | 2026-12-20 |
 | Keputusan terkait | [ADR 0004](../adr/0004-v2-ramping-untuk-portofolio.md), [ADR 0005](../adr/0005-denpasar-dan-kota-sebagai-konfigurasi.md), [ADR 0006](../adr/0006-sumber-data-v2.md), [ADR 0007](../adr/0007-tanpa-auth-langganan-redis-di-v2.md) |
 | Menggantikan | Spec v1 di `.kiro/specs/location-intelligence-mvp/` (tetap disimpan sebagai arsip) |

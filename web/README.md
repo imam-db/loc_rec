@@ -32,3 +32,20 @@ npm run dev                  # http://localhost:3000
 | `src/lib/api.ts` | Klien dan tipe API |
 
 Nama dan koordinat kota tidak ditulis di kode: semuanya diambil dari API (`/cities`).
+
+## Tes
+
+```bash
+npm test             # tes komponen (Vitest + Testing Library), src/**/*.test.tsx
+npm run typecheck
+```
+
+**E2E (Playwright)** menjalankan API dan web sendiri (port 8001 dan 3001), setelah mengisi kota sintetis `uji` ke database tes:
+
+```bash
+export E2E_DATABASE_URL=postgresql://user:pass@localhost:5432/locintel_test   # nama database harus memuat "test"
+npx playwright install chromium      # sekali saja; atau pakai Chrome terpasang: PW_CHANNEL=chrome
+npm run test:e2e
+```
+
+Pastikan tidak ada `next dev` lain yang berjalan di folder ini. CI menjalankan semua tes di atas (`.github/workflows/v2.yml`).

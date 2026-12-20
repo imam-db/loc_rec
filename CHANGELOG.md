@@ -7,6 +7,7 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 
 | Tanggal | PR / commit | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-20 | branch `v2` | Fase 4: tes komponen, E2E Playwright, CI GitHub Actions v2; repo dibuka publik | [spec v2 §6](docs/specs/v2-denpasar.md) |
 | 2026-12-20 | branch `v2` | Fase 3: frontend v2 (`web/`): analisis titik, peta panas, multi-cabang, `/tentang` | [spec v2 §5.11](docs/specs/v2-denpasar.md), [ADR 0009](docs/adr/0009-frontend-v2-ramping-di-web.md) |
 | 2026-12-20 | branch `v2` | Fase 2: model skor, muat ke PostGIS, API v2 (`api/`) | [spec v2 §5.4–5.10](docs/specs/v2-denpasar.md), [ADR 0008](docs/adr/0008-skema-db-dibangun-ulang-tanpa-alembic.md) |
 | 2026-12-20 | branch `v2` | Fase 1: pipeline data Denpasar (batas, populasi, POI, jalan, laporan) | [spec v2 §5.3](docs/specs/v2-denpasar.md), [ADR 0006](docs/adr/0006-sumber-data-v2.md) |
@@ -25,6 +26,16 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 | 2025-08-31 | `eb59414` – `37b8af3` | Struktur proyek, skema spasial, data dummy, algoritma skor | [ADR 0002](docs/adr/0002-grid-h3-sebagai-unit-analisis.md), [ADR 0003](docs/adr/0003-skor-berbobot-dihitung-di-muka.md) |
 
 ## [Belum dirilis]
+
+### Ditambah (Fase 4)
+- **Tes komponen frontend** (Vitest + Testing Library, `npm test` di `web/`): panel skor, legenda, warna skor, form dan hasil multi-cabang. 9 tes.
+- **E2E Playwright** (`npm run test:e2e` di `web/`): S1 lewat tautan dan klik peta, titik di luar kota, S2 peta panas dan area teratas, S3 multi-cabang, halaman `/tentang`. 5 tes, berjalan terhadap kota sintetis `uji`.
+- `api/tests/fixture_city.py`: kota sintetis `uji` dipisah dari conftest supaya bisa dipakai tes API dan E2E (`python -m api.tests.fixture_city <url>`).
+- **CI GitHub Actions** `.github/workflows/v2.yml`: empat job (pipeline, API dengan service PostGIS, frontend, E2E).
+
+### Diubah (Fase 4)
+- Repo GitHub dijadikan publik supaya GitHub Actions bisa berjalan.
+- Workflow v1 `ci-cd.yml` dihapus di branch `v2` (menguji `frontend/` dan `backend/` milik v1).
 
 ### Ditambah (Fase 3)
 - **Frontend v2** di `web/` (Next.js 16, React 19, MapLibre 6, TanStack Query, Tailwind 4), ±1.100 baris:
