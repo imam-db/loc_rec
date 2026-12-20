@@ -1,9 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
 
-// E2E memakai kota sintetis `uji` (api/tests/fixture_city.py) di database tes.
-// Wajib: E2E_DATABASE_URL, mis. postgresql://user:pass@localhost:5432/locintel_test
-const DB = process.env.E2E_DATABASE_URL
-if (!DB) throw new Error("E2E_DATABASE_URL belum di-set (lihat web/README.md)")
+// E2E memakai kota sintetis `uji` (api/tests/fixture_city.py). Snapshot-nya ditulis ke folder
+// sementara sebelum API dijalankan, jadi tidak butuh database (ADR 0010).
+const SNAPSHOTS = "web/.e2e-snapshots"
 
 const API_PORT = 8001
 const WEB_PORT = 3001
@@ -22,10 +21,10 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `${py} -m api.tests.fixture_city "${DB}" && ${py} -m uvicorn api.main:app --port ${API_PORT}`,
+      command: `${py} -m api.tests.fixture_city ${SNAPSHOTS} && ${py} -m uvicorn api.main:app --port ${API_PORT}`,
       cwd: "..",
       url: `http://localhost:${API_PORT}/api/v1/health`,
-      env: { DATABASE_URL: DB, RATE_LIMIT_PER_MINUTE: "1000", CORS_ORIGINS: `http://localhost:${WEB_PORT}` },
+      env: { SNAPSHOT_DIR: SNAPSHOTS, RATE_LIMIT_PER_MINUTE: "1000", CORS_ORIGINS: `http://localhost:${WEB_PORT}` },
       reuseExistingServer: false,
       timeout: 60_000,
     },

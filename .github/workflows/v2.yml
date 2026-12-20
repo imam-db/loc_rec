@@ -1,4 +1,4 @@
-# CI v2: pipeline, API, frontend, dan E2E (spec v2 §6, Fase 4).
+# CI v2: pipeline, API, frontend, image API, dan E2E (spec v2 §6; ADR 0010).
 name: CI v2
 
 on:
@@ -14,8 +14,6 @@ concurrency:
 env:
   PYTHON_VERSION: "3.12"
   NODE_VERSION: "22"
-  # Database khusus tes di service PostGIS (nama harus memuat "test").
-  TEST_DB_URL: postgresql://postgres:postgres@localhost:5432/locintel_test
 
 jobs:
   pipeline:
@@ -32,17 +30,8 @@ jobs:
       - run: python -m pytest pipeline/tests -q
 
   api:
-    name: API (PostGIS)
+    name: API (snapshot di memori)
     runs-on: ubuntu-latest
-    services:
-      postgis:
-        image: postgis/postgis:17-3.5
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: locintel_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -53,10 +42,7 @@ jobs:
             pipeline/requirements.txt
             api/requirements.txt
       - run: pip install -r pipeline/requirements.txt -r api/requirements.txt
-      # -rs menampilkan tes yang dilewati; tanpa TEST_DATABASE_URL semua tes API akan dilewati.
       - run: python -m pytest api/tests -q -rs
-        env:
-          TEST_DATABASE_URL: ${{ env.TEST_DB_URL }}
 
   web:
     name: Frontend (typecheck, tes komponen, build)
@@ -75,20 +61,29 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Ekspor statis untuk Cloudflare (API di domain yang sama, ADR 0010).
+      - run: npm run build:static
+
+  container:
+    name: Image API (Docker, uji asap)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t locintel-api .
+      - name: Jalankan image dan uji endpoint
+        run: |
+          docker run -d --name api -p 8000:8000 locintel-api
+          for i in $(seq 1 60); do curl -sf localhost:8000/api/v1/health && break; sleep 1; done
+          curl -sf localhost:8000/api/v1/cities | grep -q denpasar
+          curl -sf -X POST localhost:8000/api/v1/score -H 'Content-Type: application/json' \
+            -d '{"city":"denpasar","lat":-8.6705,"lon":115.2126,"category":"kopi"}' | grep -q '"skor"'
+      - if: failure()
+        run: docker logs api
 
   e2e:
     name: E2E (Playwright, S1–S3)
     runs-on: ubuntu-latest
     needs: [api, web]
-    services:
-      postgis:
-        image: postgis/postgis:17-3.5
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: locintel_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -110,8 +105,6 @@ jobs:
         working-directory: web
       - run: npm run test:e2e
         working-directory: web
-        env:
-          E2E_DATABASE_URL: ${{ env.TEST_DB_URL }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

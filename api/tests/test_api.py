@@ -2,12 +2,8 @@
 import time
 
 import h3
-from fastapi.testclient import TestClient
-
-from api.main import create_app
 from api.ratelimit import RateLimiter
-from api.settings import Settings
-from api.tests.conftest import CENTER, CITY_CELLS, TEST_URL
+from api.tests.conftest import CENTER, CITY_CELLS
 
 LAT, LON = h3.cell_to_latlng(CENTER)
 
@@ -109,8 +105,8 @@ def test_multi_branch(client):
                        json={"city": "uji", "category": "kopi", "n": 6, "min_distance_km": 1}).status_code == 422
 
 
-def test_rate_limit_returns_429(seeded_db):
-    c = TestClient(create_app(Settings(database_url=TEST_URL, rate_limit_per_minute=3)))
+def test_rate_limit_returns_429(make_client):
+    c = make_client(rate_limit_per_minute=3)
     codes = [c.get("/api/v1/cities").status_code for _ in range(4)]
     assert codes == [200, 200, 200, 429]
     assert c.get("/api/v1/health").status_code == 200  # health dikecualikan

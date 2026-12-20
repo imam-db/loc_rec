@@ -1,11 +1,9 @@
-"""Fixture PostGIS kecil untuk tes API.
+"""Fixture tes API: snapshot kota sintetis `uji` di folder sementara (ADR 0010).
 
-Butuh TEST_DATABASE_URL yang menunjuk ke database khusus tes (nama database harus memuat "test").
-Tes dilewati bila variabel itu tidak di-set. Fixture hanya mengganti data kota sintetis `uji`.
+Tes tidak butuh database. Snapshot ditulis sekali per sesi tes.
 """
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
@@ -14,30 +12,32 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-TEST_URL = os.environ.get("TEST_DATABASE_URL")
-if not TEST_URL:
-    pytest.skip("TEST_DATABASE_URL belum di-set; tes API dilewati", allow_module_level=True)
-os.environ["DATABASE_URL"] = TEST_URL
-os.environ.setdefault("RATE_LIMIT_PER_MINUTE", "1000")
+from api.tests.fixture_city import CATEGORIES, CENTER, CITY_CELLS, SCORING, write  # noqa: E402
 
-from api.tests.fixture_city import (  # noqa: E402
-    CATEGORIES, CENTER, CITY_CELLS, SCORING, check_test_url, seed,
-)
-
-__all__ = ["CATEGORIES", "CENTER", "CITY_CELLS", "SCORING", "TEST_URL"]
-check_test_url(TEST_URL)
+__all__ = ["CATEGORIES", "CENTER", "CITY_CELLS", "SCORING"]
 
 
 @pytest.fixture(scope="session")
-def seeded_db():
-    return seed(TEST_URL)
+def snapshot_dir(tmp_path_factory) -> Path:
+    root = tmp_path_factory.mktemp("snapshots")
+    write(root)
+    return root
 
 
 @pytest.fixture
-def client(seeded_db):
+def make_client(snapshot_dir):
     from fastapi.testclient import TestClient
 
     from api.main import create_app
     from api.settings import Settings
 
-    return TestClient(create_app(Settings(database_url=TEST_URL, rate_limit_per_minute=1000)))
+    def _make(**kw) -> TestClient:
+        kw.setdefault("rate_limit_per_minute", 1000)
+        return TestClient(create_app(Settings(snapshot_dir=str(snapshot_dir), **kw)))
+
+    return _make
+
+
+@pytest.fixture
+def client(make_client):
+    return make_client()

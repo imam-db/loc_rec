@@ -9,7 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str
+    # Folder berisi snapshot per kota (ADR 0010). Relatif terhadap folder kerja, atau absolut.
+    snapshot_dir: str = "snapshots"
     # Dipisah koma, mis. "http://localhost:3000,https://demo.example.com"
     cors_origins: str = "http://localhost:3000"
     rate_limit_per_minute: int = 60

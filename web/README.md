@@ -40,12 +40,13 @@ npm test             # tes komponen (Vitest + Testing Library), src/**/*.test.ts
 npm run typecheck
 ```
 
-**E2E (Playwright)** menjalankan API dan web sendiri (port 8001 dan 3001), setelah mengisi kota sintetis `uji` ke database tes:
+**E2E (Playwright)** menjalankan API dan web sendiri (port 8001 dan 3001), setelah menulis snapshot kota sintetis `uji` ke `web/.e2e-snapshots/`. Tidak butuh database:
 
 ```bash
-export E2E_DATABASE_URL=postgresql://user:pass@localhost:5432/locintel_test   # nama database harus memuat "test"
 npx playwright install chromium      # sekali saja; atau pakai Chrome terpasang: PW_CHANNEL=chrome
 npm run test:e2e
 ```
 
-Pastikan tidak ada `next dev` lain yang berjalan di folder ini. CI menjalankan semua tes di atas (`.github/workflows/v2.yml`).
+Pastikan tidak ada `next dev` lain yang berjalan di folder ini.
+
+**Ekspor statis untuk Cloudflare:** `npm run build:static` menulis situs ke `out/`, dengan API dipanggil di domain yang sama (`/api/v1`). Hasilnya disajikan Worker di [deploy/](../deploy/README.md) ([ADR 0010](../docs/adr/0010-hosting-cloudflare-containers-tanpa-postgis.md)). CI menjalankan semua tes di atas (`.github/workflows/v2.yml`).

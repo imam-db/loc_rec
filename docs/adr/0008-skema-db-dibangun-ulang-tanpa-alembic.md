@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Diterima |
+| Status | Digantikan oleh [0010](0010-hosting-cloudflare-containers-tanpa-postgis.md) |
 | Tanggal | 2026-12-20 |
 | Terkait | [spec v2 §5.7 dan §5.10](../specs/v2-denpasar.md), [ADR 0007](0007-tanpa-auth-langganan-redis-di-v2.md) |
 

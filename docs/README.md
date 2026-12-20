@@ -11,6 +11,7 @@
 | [roadmap.md](roadmap.md) | Rencana dan status fitur |
 | [../pipeline/README.md](../pipeline/README.md) | Pipeline data v2: tahap, keluaran, menambah kota |
 | [../api/README.md](../api/README.md) | API v2: menjalankan, endpoint, tes |
+| [../deploy/README.md](../deploy/README.md) | Deploy demo v2 ke Cloudflare (Worker + Containers) |
 | [../web/README.md](../web/README.md) | Frontend v2: menjalankan, struktur |
 
 ## Dokumen produk awal (konteks v1)

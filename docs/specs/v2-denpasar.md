@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Disetujui (Fase 1–4 selesai 2026-12-20) |
+| Status | Disetujui (Fase 1–4 selesai 2026-12-20; Fase 5 berjalan, lihat §5.12) |
 | Tanggal | 2026-12-20 |
 | Keputusan terkait | [ADR 0004](../adr/0004-v2-ramping-untuk-portofolio.md), [ADR 0005](../adr/0005-denpasar-dan-kota-sebagai-konfigurasi.md), [ADR 0006](../adr/0006-sumber-data-v2.md), [ADR 0007](../adr/0007-tanpa-auth-langganan-redis-di-v2.md) |
 | Menggantikan | Spec v1 di `.kiro/specs/location-intelligence-mvp/` (tetap disimpan sebagai arsip) |
@@ -181,7 +181,7 @@ Skema ditulis sebagai satu file SQL dan dimuat ulang oleh pipeline, tanpa Alembi
 
 | Metode | Jalur | Keterangan |
 | --- | --- | --- |
-| GET | `/health` | Status API dan database |
+| GET | `/health` | Status API dan jumlah kota yang dimuat |
 | GET | `/cities` | Daftar kota, tanggal snapshot, kategori |
 | GET | `/cities/{city}/sources` | Sumber data, lisensi, atribusi |
 | POST | `/score` | `{city, lat, lon, category}` → skor, faktor, kompetitor terdekat, poligon tangkapan, kelengkapan data |
@@ -255,6 +255,35 @@ Lihat [ADR 0009](../adr/0009-frontend-v2-ramping-di-web.md) untuk alasan memilih
 
 **Konfigurasi:** `NEXT_PUBLIC_API_URL` (bawaan `http://localhost:8000`), `NEXT_PUBLIC_MAP_STYLE` (bawaan gaya `positron` OpenFreeMap).
 
+### 5.12 Keputusan rinci Fase 5: hosting Cloudflare (2026-12-20)
+
+Alasan lengkap ada di [ADR 0010](../adr/0010-hosting-cloudflare-containers-tanpa-postgis.md). Keputusan ini mengubah §5.1 dan §5.7: **PostGIS tidak lagi dipakai di runtime**, dan tabel §5.7 menjadi berkas snapshot.
+
+```
+pipeline ──► snapshots/<kota>/ (di-commit) ──► image FastAPI ──► Cloudflare Container
+                                                                      ▲ /api/*
+pengunjung ──► Worker Cloudflare ── selain /api/* ──► ekspor statis Next.js (Static Assets)
+```
+
+**Isi snapshot** (tahap pipeline `export`):
+
+| Berkas | Isi |
+| --- | --- |
+| `city.json` | slug, nama, resolusi H3, tanggal snapshot, batas kota (GeoJSON), konfigurasi kategori dan skor, sumber dan lisensi, statistik pipeline |
+| `cells.parquet` | satu baris per sel: fitur (populasi, jalan, jumlah POI per kategori dan pembangkit), `in_city`, desa, kecamatan |
+| `scores.parquet` | satu baris per (sel, kategori): skor, label, kelengkapan data, rincian faktor (JSON) |
+| `pois.parquet` | POI kategori usaha saja (nama, sumber, kategori, confidence, lon, lat, h3), untuk daftar kompetitor |
+| `LISENSI.md` | ODbL 1.0 untuk snapshot, serta atribusi semua sumber |
+
+**API:** memuat semua snapshot di `SNAPSHOT_DIR` (bawaan `snapshots/`) saat mulai. Kontrak endpoint §5.8 tidak berubah.
+
+**Worker:**
+- `/api/*` diteruskan ke container (FastAPI, port 8000, tipe instance `basic`, tidur setelah 10 menit tanpa permintaan). IP pengunjung diteruskan lewat `X-Forwarded-For`.
+- Permintaan lain dilayani dari ekspor statis `web/out`.
+- Frontend dan API berada di domain yang sama, jadi tanpa CORS.
+
+**Deploy:** workflow GitHub Actions `deploy.yml` (dipicu manual). Image dibangun dengan Docker di runner, lalu Worker dan container di-deploy dengan CLI `cf`. Rahasia yang dibutuhkan: `CLOUDFLARE_API_TOKEN` dan `CLOUDFLARE_ACCOUNT_ID`.
+
 ## 6. Tes
 
 | Lapisan | Isi | Alat |
@@ -299,5 +328,5 @@ Cara kerja di git: v2 dibangun di branch `v2`. Commit terakhir v1 di `main` dibe
 
 1. ~~Lisensi Overture Places dan Disdukcapil.~~ **Terjawab di Fase 1** (ADR 0006): Overture CDLA-Permissive-2.0 / Apache-2.0, tanpa share-alike. Lisensi data Disdukcapil tidak tercantum di portal, jadi dipakai sebagai data agregat publik dengan atribusi.
 2. ~~Kategori `laundry`.~~ **Terjawab di Fase 1:** ada di Overture sebagai `laundry_service`. Kategori dipertahankan.
-3. Hosting demo (frontend, API, PostGIS): diputuskan di Fase 5.
+3. ~~Hosting demo.~~ **Terjawab di Fase 5:** Cloudflare (Worker + Containers), tanpa PostGIS di runtime ([ADR 0010](../adr/0010-hosting-cloudflare-containers-tanpa-postgis.md)).
 4. Rekomendasi jenis usaha (ditunda): masuk v2.1 atau tidak sama sekali?

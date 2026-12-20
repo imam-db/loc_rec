@@ -1,28 +1,24 @@
 # API v2
 
-FastAPI hanya baca di atas PostGIS. Semua isi database berasal dari pipeline ([ADR 0008](../docs/adr/0008-skema-db-dibangun-ulang-tanpa-alembic.md)). Rincian endpoint dan model skor ada di [spec v2 §5.4–5.10](../docs/specs/v2-denpasar.md).
+FastAPI hanya baca. Data dimuat ke memori dari **snapshot** per kota di `snapshots/<kota>/`, hasil tahap pipeline `export`. Tidak ada database ([ADR 0010](../docs/adr/0010-hosting-cloudflare-containers-tanpa-postgis.md)). Rincian endpoint dan model skor ada di [spec v2 §5.4–5.12](../docs/specs/v2-denpasar.md).
 
 ## Menjalankan (lokal)
 
-Butuh PostgreSQL dengan ekstensi PostGIS. Semua perintah dijalankan dari akar repo.
+Semua perintah dijalankan dari akar repo. Snapshot Denpasar sudah di-commit, jadi pipeline tidak perlu dijalankan dulu.
 
 ```bash
-pip install -r api/requirements.txt -r pipeline/requirements.txt
-
-# 1. Buat database kosong, lalu muat data kota (skema ikut dibuat)
-export DATABASE_URL=postgresql://user:pass@localhost:5432/locintel
-python -m pipeline run --city denpasar --stage scores --stage load
-
-# 2. Jalankan API
+pip install -r api/requirements.txt
 uvicorn api.main:app --reload       # dokumentasi interaktif: http://localhost:8000/docs
 ```
 
+Untuk memperbarui snapshot: `python -m pipeline run --city denpasar` (atau hanya `--stage scores --stage export` bila data mentah sudah ada).
+
 | Variabel | Bawaan | Keterangan |
 | --- | --- | --- |
-| `DATABASE_URL` | (wajib) | `postgresql://...` |
-| `CORS_ORIGINS` | `http://localhost:3000` | Dipisah koma |
+| `SNAPSHOT_DIR` | `snapshots` | Folder berisi satu subfolder per kota |
+| `CORS_ORIGINS` | `http://localhost:3000` | Dipisah koma. Kosong di produksi (frontend di domain yang sama) |
 | `RATE_LIMIT_PER_MINUTE` | `60` | Per IP, di memori, per proses |
-| `TRUST_PROXY` | `false` | Pakai `X-Forwarded-For` (hanya di belakang proxy tepercaya) |
+| `TRUST_PROXY` | `false` | Pakai `X-Forwarded-For` (hanya di belakang proxy tepercaya, mis. Worker Cloudflare) |
 
 ## Endpoint (`/api/v1`)
 
@@ -40,9 +36,13 @@ Skor bersifat **relatif di dalam kota** (persentil), bukan prediksi omzet.
 
 ## Tes
 
-Tes memakai kota sintetis `uji` ([tests/fixture_city.py](tests/fixture_city.py)) di database khusus tes (nama database harus memuat `test`). Tanpa `TEST_DATABASE_URL`, tes API dilewati. Kota yang sama dipakai E2E frontend: `python -m api.tests.fixture_city <url>`.
+Tes memakai kota sintetis `uji` ([tests/fixture_city.py](tests/fixture_city.py)) yang ditulis sebagai snapshot di folder sementara, jadi tidak butuh database. Kota yang sama dipakai E2E frontend: `python -m api.tests.fixture_city <folder>`.
 
 ```bash
-export TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/locintel_test
+pip install -r pipeline/requirements.txt -r api/requirements.txt
 python -m pytest api/tests pipeline/tests
 ```
+
+## Image container
+
+[`Dockerfile`](../Dockerfile) di akar repo membangun image API (FastAPI, modul skor pipeline, dan `snapshots/`). Image ini dijalankan di Cloudflare Containers lewat [deploy/](../deploy/README.md). CI membangun dan menguji image ini di setiap push.

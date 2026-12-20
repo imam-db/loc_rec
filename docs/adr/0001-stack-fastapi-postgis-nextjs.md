@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Diterima (dicatat ulang 2026-12-20 dari keputusan v1) |
+| Status | Diterima (dicatat ulang 2026-12-20 dari keputusan v1). Bagian PostGIS digantikan oleh [0010](0010-hosting-cloudflare-containers-tanpa-postgis.md) |
 | Tanggal | 2025-08-31 |
 | Terkait | commit `eb59414`, `77850f9`, `ba59e4c`; `.kiro/steering/tech.md` |
 

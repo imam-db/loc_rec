@@ -6,3 +6,5 @@ next-env.d.ts
 public/maplibre/
 playwright-report/
 test-results/
+.e2e-snapshots/
+out/

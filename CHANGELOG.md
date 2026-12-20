@@ -7,6 +7,7 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 
 | Tanggal | PR / commit | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
+| 2026-12-20 | branch `v2` | Fase 5 (awal): hosting Cloudflare (Worker + Containers), API tanpa PostGIS dari snapshot | [spec v2 §5.12](docs/specs/v2-denpasar.md), [ADR 0010](docs/adr/0010-hosting-cloudflare-containers-tanpa-postgis.md) |
 | 2026-12-20 | branch `v2` | Fase 4: tes komponen, E2E Playwright, CI GitHub Actions v2; repo dibuka publik | [spec v2 §6](docs/specs/v2-denpasar.md) |
 | 2026-12-20 | branch `v2` | Fase 3: frontend v2 (`web/`): analisis titik, peta panas, multi-cabang, `/tentang` | [spec v2 §5.11](docs/specs/v2-denpasar.md), [ADR 0009](docs/adr/0009-frontend-v2-ramping-di-web.md) |
 | 2026-12-20 | branch `v2` | Fase 2: model skor, muat ke PostGIS, API v2 (`api/`) | [spec v2 §5.4–5.10](docs/specs/v2-denpasar.md), [ADR 0008](docs/adr/0008-skema-db-dibangun-ulang-tanpa-alembic.md) |
@@ -26,6 +27,23 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 | 2025-08-31 | `eb59414` – `37b8af3` | Struktur proyek, skema spasial, data dummy, algoritma skor | [ADR 0002](docs/adr/0002-grid-h3-sebagai-unit-analisis.md), [ADR 0003](docs/adr/0003-skor-berbobot-dihitung-di-muka.md) |
 
 ## [Belum dirilis]
+
+### Ditambah (Fase 5, hosting)
+- [ADR 0010](docs/adr/0010-hosting-cloudflare-containers-tanpa-postgis.md): hosting di Cloudflare. FastAPI berjalan di Containers, frontend di Workers Static Assets, tanpa PostGIS.
+- Tahap pipeline **`export`** (`pipeline/stages/export.py`) menulis snapshot ke `snapshots/<kota>/`: `city.json`, `cells.parquet`, `scores.parquet`, `pois.parquet`, dan `LISENSI.md` (ODbL). Snapshot Denpasar (±1,2 MB) di-commit.
+- `api/store.py`: data kota dimuat ke memori dari snapshot. Cek titik di dalam kota dengan shapely, jarak kompetitor dengan haversine.
+- `Dockerfile` (akar repo) untuk image API, dan `deploy/` (CLI `cf`): Worker yang meneruskan `/api/*` ke container, Durable Object pengelola container, dan aset statis dari `web/out`.
+- `npm run build:static` di `web/`: ekspor statis Next.js dengan API di domain yang sama.
+- Workflow `.github/workflows/deploy.yml` (manual) untuk deploy ke Cloudflare. Job CI baru membangun image API dan menguji endpoint-nya.
+- `api/tests/test_snapshot.py`: format snapshot fixture dan snapshot yang di-commit bisa dimuat.
+
+### Diubah (Fase 5, hosting)
+- API tidak lagi memakai PostgreSQL. `DATABASE_URL` diganti `SNAPSHOT_DIR`, dan SQLAlchemy serta psycopg2 dihapus. Kontrak endpoint tetap. `/health` tidak lagi melaporkan status database.
+- Tes API dan E2E memakai snapshot sintetis di folder sementara. CI tidak lagi butuh service PostGIS.
+- `api/requirements.txt` cukup untuk menjalankan API saja, tanpa ketergantungan berat pipeline.
+
+### Dihapus (Fase 5, hosting)
+- Tahap pipeline `load`, `api/schema.sql`, `api/db.py`, dan `api/cities.py`. [ADR 0008](docs/adr/0008-skema-db-dibangun-ulang-tanpa-alembic.md) digantikan ADR 0010.
 
 ### Ditambah (Fase 4)
 - **Tes komponen frontend** (Vitest + Testing Library, `npm test` di `web/`): panel skor, legenda, warna skor, form dan hasil multi-cabang. 9 tes.

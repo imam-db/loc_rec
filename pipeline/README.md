@@ -18,7 +18,7 @@ Proses pertama mengunduh ±70 MB dan butuh beberapa menit, karena Overpass API s
 
 ## Tahap dan keluaran
 
-Semua keluaran ada di `data/<kota>/`, yang diabaikan git.
+Semua keluaran ada di `data/<kota>/`, yang diabaikan git, kecuali snapshot tahap `export`.
 
 | Tahap | Sumber | Keluaran |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Semua keluaran ada di `data/<kota>/`, yang diabaikan git.
 | `roads` | OSM (Overpass) | `roads_hex.parquet` (`road_length_m`, `road_score`, `major_road_m`) |
 | `scores` | keluaran tahap di atas + bobot di konfigurasi | `hex_features.parquet` (fitur per sel, `in_city`, desa), `hex_scores.parquet` (skor per sel dan kategori, rincian faktor) |
 | `report` | statistik tahap lain | `laporan.md`, `stats.json` |
-| `load` | semua keluaran di atas | tabel PostGIS (lihat [api/schema.sql](../api/schema.sql)). Hanya jalan bila `DATABASE_URL` di-set atau diminta dengan `--stage load` |
+| `export` | `hex_features`, `hex_scores`, `pois`, batas kota, konfigurasi | snapshot untuk API di `snapshots/<kota>/` (**di-commit**): `city.json`, `cells.parquet`, `scores.parquet`, `pois.parquet`, `LISENSI.md` ([ADR 0010](../docs/adr/0010-hosting-cloudflare-containers-tanpa-postgis.md)) |
 
 ## Menambah kota
 

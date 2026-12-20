@@ -1,0 +1,8 @@
+*
+!api/
+!pipeline/__init__.py
+!pipeline/config.py
+!pipeline/scoring.py
+!snapshots/
+api/tests/
+**/__pycache__/

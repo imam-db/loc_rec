@@ -1,0 +1,19 @@
+{
+  "name": "locintel-deploy",
+  "private": true,
+  "type": "module",
+  "description": "Worker Cloudflare: frontend statis + FastAPI di Container (ADR 0010)",
+  "scripts": {
+    "build:web": "cd ../web && npm run build:static",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "cf": "^1.2.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

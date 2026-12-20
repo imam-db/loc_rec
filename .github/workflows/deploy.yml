@@ -1,0 +1,39 @@
+# Deploy demo v2 ke Cloudflare (ADR 0010, spec §5.12). Dipicu manual dari tab Actions.
+# Butuh rahasia repo: CLOUDFLARE_API_TOKEN (izin Workers Scripts, Containers, dan Durable Objects: Edit)
+# dan CLOUDFLARE_ACCOUNT_ID. Paket Workers Paid wajib untuk Containers.
+name: Deploy Cloudflare
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            deploy/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build:static
+        working-directory: web
+      - run: npm ci
+        working-directory: deploy
+      # cf membangun image dari Dockerfile di akar repo (Docker tersedia di runner), lalu men-deploy Worker dan Container.
+      - run: npx cf deploy
+        working-directory: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
