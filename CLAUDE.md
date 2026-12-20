@@ -6,7 +6,7 @@ Panduan untuk Claude (dan kontributor) yang bekerja di repo ini.
 
 Location Intelligence App: skor prospek lokasi usaha berbasis data spasial. Diposisikan sebagai **proyek portofolio** ([ADR 0004](docs/adr/0004-v2-ramping-untuk-portofolio.md)).
 
-- **v1** (branch `main`, arsip): Surabaya, data dummy, ±33 ribu baris. Tidak dikembangkan lagi.
+- **v1** (branch `main`, tag `v1-final`, arsip): Surabaya, data dummy, ±33 ribu baris. Tidak dikembangkan lagi. Skrip pengembangan lamanya ada di `backend/scripts/dev/`.
 - **v2** (branch `v2`, sedang direncanakan): versi ramping untuk **Denpasar** dengan data nyata. Acuan utama: [docs/specs/v2-denpasar.md](docs/specs/v2-denpasar.md).
 
 Stack: FastAPI + PostgreSQL/PostGIS + H3 (backend), Next.js + MapLibre (frontend), pipeline data Python offline ([ADR 0001](docs/adr/0001-stack-fastapi-postgis-nextjs.md), [ADR 0002](docs/adr/0002-grid-h3-sebagai-unit-analisis.md)).

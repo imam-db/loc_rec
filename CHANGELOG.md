@@ -8,6 +8,7 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 | Tanggal | PR / commit | Perubahan | Spesifikasi / ADR |
 | --- | --- | --- | --- |
 | 2026-12-20 | branch `v2` | Dokumen v2: spec Denpasar, ADR 0001–0007, struktur dokumentasi | [spec v2](docs/specs/v2-denpasar.md), [ADR](docs/adr/README.md) |
+| 2026-12-20 | `914322c` (tag `v1-final`) | Penutup v1: pekerjaan heatmap terakhir dirapikan, skrip sementara dipindah ke `backend/scripts/dev/` | [ADR 0004](docs/adr/0004-v2-ramping-untuk-portofolio.md) |
 | 2025-09-11 | `4153f02` | Sistem monitoring dan logging | — |
 | 2025-09-02 | `3078807` | Penanganan error dan umpan balik pengguna | — |
 | 2025-09-02 | `37ac62f` | Docker untuk lingkungan pengembangan | — |
@@ -28,8 +29,31 @@ Setiap commit atau PR yang mengubah proyek juga memperbarui file ini (lihat [CLA
 - ADR 0004–0007 untuk v2: bangun ulang sebagai portofolio, Denpasar dan kota sebagai konfigurasi, sumber data, serta tanpa login/langganan/Redis.
 - Struktur dokumentasi: `CHANGELOG.md`, `docs/README.md`, `docs/roadmap.md`, `docs/adr/`, `docs/specs/`, `CLAUDE.md`.
 
-### Catatan
-- Perubahan kode yang belum di-commit per 2026-12-20 (penulisan ulang heatmap, CORS dan rate limit untuk pengujian, log debug database) **tidak** termasuk entri ini. Nasibnya diputuskan sesuai ADR 0004.
+## v1-final (2026-12-20, commit `914322c`, tag `v1-final`)
+
+Commit penutup v1 di `main`, sebelum dibangun ulang sebagai v2.
+
+### Diubah
+- Heatmap: query skor dan area teratas ditulis ulang. Respons memuat `lat`/`lon`, `area_name`, dan `competitor_count`.
+- Frontend heatmap: layer, popup, daftar area teratas, dan pesan error berbahasa Indonesia.
+- Kolom `geo_hex_features.area_name` beserta migrasi Alembic `simple_add_area_name`.
+- `docker-compose.yml` dan `docker-compose.postgis.yml` ditambahkan (kata sandi bawaan khusus pengembangan lokal).
+
+### Diperbaiki
+- Exception handler memanggil `track_error` dengan argumen yang benar (sebelumnya `endpoint=` menyebabkan `TypeError`).
+- Sintaks generic arrow di `network-status.tsx` dan tanda kutip ter-escape di `auth-flow.test.tsx` yang membuat `tsc` gagal mem-parse.
+- Dua error tipe baru di `heatmap-layer.tsx` dan `lib/api.ts`.
+
+### Dihapus / dipindah
+- 28 skrip sementara dipindah dari root `backend/` ke `backend/scripts/dev/`, termasuk `geo_temp.py` dan `migrations/001_realistic_data_migration.py`.
+- Endpoint uji `/locations/test-heatmap-db` dan `console.log` sisa debug dihapus.
+- Perubahan khusus pengujian (CORS hardcode, rate limit dinaikkan, log debug database, kata sandi default) tidak ikut di-commit.
+
+### Keterbatasan yang diketahui (tidak diperbaiki di v1)
+- Cek kuota/auth di `/locations/heatmap` dan pelacakan analytics di `/locations/score` masih dinonaktifkan.
+- Respons heatmap tidak mengirim geometri hexagon (`geometry: null`).
+- Frontend punya 86 error tipe lama (terutama di file tes dan `use-api-with-feedback.ts`), dan konfigurasi Jest rusak (`jest.config.js` CommonJS di paket `"type": "module"`).
+- Tes backend tidak dijalankan saat merapikan (butuh PostGIS dan Redis). Hanya dicek kompilasi dan import `app.main`.
 
 ## v1 (2025-08-31 – 2025-09-11)
 
